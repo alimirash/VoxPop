@@ -1,41 +1,44 @@
 # VoxPop
 
-Tiny voice-typing pill for Ubuntu GNOME (Wayland). `Ctrl+Q` → speak → `Ctrl+Q` → text appears in whatever field was focused.
+Minimal voice typing for Ubuntu GNOME on Wayland. Press a shortcut, speak, press it again, and the text is typed into whatever field you were using. Works with any OpenAI-compatible Whisper endpoint or OpenRouter. Python + PySide6, no GPU needed.
 
-## Install / uninstall
+## Install
+
 ```bash
-./install.sh              # add --no-autostart to skip login autostart
-./uninstall.sh [--purge]  # --purge also removes config + system uinput rules
+./install.sh        # --no-autostart to skip login autostart
+./uninstall.sh      # --purge also removes config and system rules
 ```
-Uses `sudo` for apt packages and one udev rule. If the paste step does nothing right after installing, log out/in once.
 
-## Transcription backend
-Any OpenAI-compatible endpoint (`POST multipart: file, model, response_format`).
-Default `http://localhost:9000/v1/audio/transcriptions`. Edit the URL or shortcut with `voxpop settings` (or launch "VoxPop" from the app grid). Config lives in `~/.config/voxpop/config.json` (two keys only).
+Then **log out and back in once** (needed for `/dev/uinput` access and the position extension). If the extension isn't active, enable **VoxPop Position** in Extension Manager.
 
-Optional settings go in `~/.config/voxpop/env` (one `KEY=value` per line, read on every request, no restart needed; real environment variables also work):
-`VOXPOP_API_KEY` (Bearer token), `VOXPOP_MODEL` (default `whisper-1`; some servers need e.g. `Systran/faster-whisper-small`), `VOXPOP_LANGUAGE` (e.g. `fa`, `en`), `VOXPOP_PASTE` (default `shift+insert`; alternatives `ctrl+v`, `ctrl+shift+v`).
+## Use
 
-**OpenRouter:** set the URL to `https://openrouter.ai/api/v1/audio/transcriptions` (JSON/base64 format is auto-detected), put `VOXPOP_API_KEY=sk-or-...` in the env file; model defaults to `openai/whisper-large-v3-turbo`.
+`Ctrl+Q` starts recording, `Ctrl+Q` again transcribes and pastes. `Esc` cancels. On an error, click the pill or press the shortcut to retry. The last recording is kept at `~/.cache/voxpop/last.wav`.
 
-Quick local server example (CPU, no CUDA): `pip install faster-whisper-server` or a whisper.cpp server exposing `/v1/audio/transcriptions` on port 9000.
+## Configure
+
+Run `voxpop settings`. Two settings only: **API URL** (default `http://localhost:9000/v1/audio/transcriptions`) and **shortcut** (default `Ctrl+Q`).
+
+For OpenRouter, use `https://openrouter.ai/api/v1/audio/transcriptions` (detected automatically). Optional extras go in `~/.config/voxpop/env`:
+
+```
+VOXPOP_API_KEY=sk-or-xxxxxxxx
+VOXPOP_MODEL=openai/whisper-large-v3-turbo
+VOXPOP_LANGUAGE=en
+```
+
+Hosted endpoints receive your recordings, so don't dictate secrets.
 
 ## How it works
-| Piece | Mechanism |
-|---|---|
-| Global shortcut | GNOME custom keybinding (set via `gsettings` by the installer) running `voxpop toggle`, a stdlib client that talks to the daemon over a unix socket. No X11 key grabbing. |
-| Recording | `sounddevice` (PortAudio → PipeWire/Pulse), 16 kHz mono WAV |
-| Transcription | stdlib `urllib` multipart POST |
-| Insertion | `wl-copy` sets clipboard **and** primary selection, window hides (GNOME returns focus), `ydotool` sends Shift+Insert, previous clipboard is restored |
-| Failure | Error pill with **Retry** (click or shortcut); last recording kept at `~/.cache/voxpop/last.wav`; Esc dismisses |
 
-Shift+Insert is used instead of Ctrl+V because it pastes in terminals as well (GNOME Terminal ignores Ctrl+V), and both selections hold the same text.
+A GNOME custom keybinding runs `voxpop toggle`, which signals the background daemon. Audio is recorded with `sounddevice`, sent to the API, then copied with `wl-copy` and pasted with `ydotool` (Shift+Insert). The previous clipboard is restored. A small GNOME Shell extension places the pill at the bottom center.
 
-## Wayland / GNOME limitations
-- **Ctrl+Q is "Quit" in many apps.** A GNOME custom shortcut overrides it system-wide. Pick e.g. `Super+Space`-style alternatives in `voxpop settings` if that bothers you.
-- **Pill position/always-on-top:** Wayland clients cannot position themselves. The bundled `VoxPop Position` GNOME Shell extension moves the pill to bottom-center and keeps it above other windows. After the first install, log out/in and enable it in Extension Manager if the installer couldn't. Without the extension GNOME centers the pill.
-- **Focus:** the pill takes focus (needed for Esc and for clipboard access on Mutter). Pasting happens after it hides and GNOME restores the previous window; this takes ~0.2 s.
-- **Synthetic input needs `/dev/uinput`.** The installer grants it to the logged-in user through a udev `uaccess` rule plus a user-level `ydotoold` service. `wtype` is not used because Mutter lacks the virtual-keyboard protocol.
-- **Non-text clipboard contents** (images, files) can't be restored after a dictation.
-- Password dialogs or apps that block synthetic input won't receive the paste.
-- Logs: `~/.cache/voxpop/voxpop.log`.
+## Limitations
+
+- `Ctrl+Q` is "Quit" in many apps and the shortcut overrides it system-wide; change it in settings.
+- Without the extension, GNOME centers the pill (Wayland apps can't position themselves).
+- Image or file clipboard contents can't be restored after a paste.
+- Apps that block synthetic input won't receive the text.
+- Behavior depending on GNOME/Mutter (focus, paste, placement) should be verified on your setup.
+
+Troubleshooting: log at `~/.cache/voxpop/voxpop.log`; paste issues, check `systemctl --user status voxpop-ydotoold`.
