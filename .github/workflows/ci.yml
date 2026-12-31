@@ -188,7 +188,9 @@ jobs:
           pwsh -NoProfile -File packaging/windows/build-bridge.ps1 -TinyAsrSrc tinyasr-src -Out native/tinyasr_bridge.exe *>&1 | Tee-Object -FilePath bridge-build.log
           $status = $LASTEXITCODE
           if ($status -ne 0) {
-            Get-Content bridge-build.log | Select-Object -Last 40 | ForEach-Object { Write-Output "::error::$_" }
+            $errors = Get-Content bridge-build.log | Where-Object { $_ -match 'error LNK|unresolved external|fatal error|error C[0-9]+|error:' } | Select-Object -First 20
+            if (-not $errors) { $errors = Get-Content bridge-build.log | Select-Object -Last 20 }
+            $errors | ForEach-Object { Write-Output "::error::$_" }
             exit $status
           }
       - name: Fetch default verified model packs

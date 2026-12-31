@@ -29,7 +29,7 @@ if (-not (Test-Path (Join-Path $Inc "tinyasr.h"))) {
 New-Item -ItemType Directory -Force -Path (Split-Path $OutPath) | Out-Null
 Write-Host "==> Building TinyASR bridge -> $OutPath"
 & cl.exe /nologo /O2 /std:c11 /I"$Inc" "$Src" "$Lib" /Fe:"$OutPath" /link `
-    ws2_32.lib userenv.lib bcrypt.lib ntdll.lib advapi32.lib ole32.lib shell32.lib user32.lib kernel32.lib dbghelp.lib
+    ws2_32.lib userenv.lib bcrypt.lib ntdll.lib advapi32.lib ole32.lib shell32.lib user32.lib kernel32.lib dbghelp.lib synchronization.lib
 if ($LASTEXITCODE -ne 0) {
     throw "MSVC bridge build failed (exit $LASTEXITCODE)"
 }
