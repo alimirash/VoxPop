@@ -13,6 +13,13 @@ rm -f "$HOME/.config/systemd/user/voxpop-ydotoold.service" \
       "$HOME/.config/autostart/voxpop.desktop" \
       "$HOME/.local/share/applications/voxpop.desktop" \
       "$HOME/.local/bin/voxpop"
+ICON_ROOT="$HOME/.local/share/icons/hicolor"
+rm -f "$ICON_ROOT/scalable/apps/voxpop.svg" \
+      "$ICON_ROOT/scalable/apps/voxpop-symbolic.svg"
+for size in 16 24 32 48 64 128 256 512; do
+    rm -f "$ICON_ROOT/${size}x${size}/apps/voxpop.png"
+done
+gtk-update-icon-cache -q -t "$ICON_ROOT" 2>/dev/null || true
 systemctl --user daemon-reload
 gnome-extensions disable "$EXT_UUID" 2>/dev/null || true
 python3 - "$EXT_UUID" <<'PY' 2>/dev/null || true

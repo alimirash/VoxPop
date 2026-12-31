@@ -17,11 +17,13 @@ TextField {
     bottomPadding: 0
     verticalAlignment: TextInput.AlignVCenter
     selectByMouse: true
+    focusPolicy: Qt.StrongFocus
+    Accessible.role: Accessible.EditableText
 
     background: Rectangle {
         radius: 10
         color: root.theme.field
-        border.width: 1
+        border.width: root.activeFocus ? 2 : 1
         border.color: root.activeFocus ? root.theme.fieldFocus : root.theme.fieldBorder
     }
 }

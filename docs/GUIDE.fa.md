@@ -30,7 +30,7 @@
 | `src/voxpop/platform/linux/ibus.py`، `ime_engine.py` | تایپ زنده با IBus (preedit و commit) |
 | `src/voxpop/platform/linux/inserter.py` | paste جایگزین وقتی IBus کار نمی‌کند |
 | `src/voxpop/platform/linux/overlay.py`، `extension/` | ارسال وضعیت از طریق Unix socket و نمایش کپسول در GNOME Shell |
-| `src/voxpop/ui/` | پنجره‌ی QML تنظیمات و overlay با ظاهر شیشه‌ای روشن/تیره و مدیریت زبان/مدل‌ها |
+| `src/voxpop/ui/` | پنجره‌ی QML تنظیمات و overlay با هویت تیره/روشن اسلیت و نعنایی و مدیریت زبان/مدل‌ها |
 | `src/voxpop/core/models.py` | فهرست مدل‌های `.tzf` و خواندن/نوشتن زبان |
 | `src/voxpop/core/packs.py` | فهرست ۳۸ بسته‌ی TinyASR با revision ثابت و بررسی SHA-256 |
 | `src/voxpop/platform/windows/` | میان‌بر `RegisterHotKey`، تزریق `SendInput`، overlay غیرفعال‌کننده‌ی focus و IPC محلی |
@@ -91,7 +91,7 @@ cd voxpop
 | نمایش وضعیت | پنجره‌ی QML با `Qt.WindowDoesNotAcceptFocus` و `WS_EX_NOACTIVATE` که focus نمی‌گیرد |
 | ارتباط محلی | TCP روی `127.0.0.1` با توکن تصادفی در `%LOCALAPPDATA%\VoxPop\control.json` |
 | میان‌بر سراسری | `RegisterHotKey` در یک thread جدا |
-| ظاهر | پنجره‌ی شیشه‌ای QML؛ پنجره‌ی تنظیمات در Windows 11 پس‌زمینه‌ی Acrylic/Mica را در صورت پشتیبانی سیستم درخواست می‌کند |
+| ظاهر | پنجره‌ی QML با تم روشن/تیره‌ی اسلیت و نعنایی؛ پنجره‌ی تنظیمات در Windows 11 گوشه‌های گرد و پس‌زمینه‌ی Acrylic/Mica را در صورت پشتیبانی سیستم درخواست می‌کند |
 | bridge | `tinyasr_bridge.exe` ساخته‌شده با MSVC و `tinyasr.lib` |
 | بسته‌بندی | PyInstaller + Inno Setup؛ artifact در همان Release منتشر می‌شود |
 
@@ -101,6 +101,8 @@ cd voxpop
 
 - **خروجی خالی:** مطمئن شو میکروفون mute نیست (آیکون میکروفون در Quick Settings خط ندارد) یا اجرا کن: `wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0`.
 - **کپسول دیده نمی‌شود:** اجرا کن `gnome-extensions enable voxpop-position@local` و یک بار logout/login کن. تغییر کد یا CSS extension هم فقط بعد از logout/login دیده می‌شود.
+- **کپسول پایین‌تر از پنل یا داک است:** VoxPop ارتفاع کپسول را بر اساس ناحیه‌ی کاری مانیتور فعال و فضای رزروشده‌ی پنل/داک محاسبه می‌کند. اگر هنوز بالاتر می‌خواهی، در تنظیمات → General مقدار **Recording overlay position** را زیاد کن (تا ۲۴۰ پیکسل بالاتر). تغییرات هم‌زمان روی کپسولِ نمایان اعمال می‌شوند و خودکار ذخیره می‌شوند.
+- **تغییر لوگوی VoxPop:** یک تصویر با نام `logo.png` (یا `logo.jpg`، `logo.jpeg`، `logo.webp` یا `logo.svg`) در `~/.config/voxpop/` قرار بده. لوگو در سایدبار و صفحه‌ی About نمایش داده می‌شود و اگر فایل نباشد، نشان پیش‌فرض حباب گفتار **V** نمایش داده می‌شود.
 - **تایپ زنده کار نمی‌کند:** برنامه‌های بدون IBus از paste در پایان استفاده می‌کنند. اگر paste هم کار نکرد، سرویس `ydotoold` و دسترسی `/dev/uinput` را بررسی کن: `systemctl --user status voxpop-ydotoold`.
 - **زبان یا مدل اشتباه:** در `voxpop settings` زبان و مدل نصب‌شده را بررسی کن. مدل‌ها در `~/.local/share/voxpop/models` هستند.
 - **لاگ‌ها:** `~/.cache/voxpop/voxpop.log` و `~/.cache/voxpop/ime.log`. آخرین ضبط در `~/.cache/voxpop/last.wav` ذخیره می‌شود.

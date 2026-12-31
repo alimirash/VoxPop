@@ -48,7 +48,35 @@ DEFAULTS = {
     "api_url": "http://localhost:9000/v1/audio/transcriptions",
     "shortcut": "Ctrl+Q",
     "theme": "light",
+    "overlay_offset": 0,
 }
+OVERLAY_OFFSET_MIN = 0
+OVERLAY_OFFSET_MAX = 240
+LOGO_NAMES = ("logo.png", "logo.svg", "logo.jpg", "logo.jpeg", "logo.webp")
+
+
+def logo_path() -> Path | None:
+    """Return the user's custom VoxPop logo if one exists in the config dir."""
+    for name in LOGO_NAMES:
+        candidate = CONFIG_DIR / name
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def clamp_overlay_offset(value) -> int:
+    """Return a bounded integer extra lift (px) for the recording overlay."""
+    try:
+        number = int(round(float(value)))
+    except (TypeError, ValueError):
+        return OVERLAY_OFFSET_MIN
+    return max(OVERLAY_OFFSET_MIN, min(OVERLAY_OFFSET_MAX, number))
+
+
+def overlay_offset(cfg: dict | None = None) -> int:
+    if cfg is None:
+        cfg = load()
+    return clamp_overlay_offset(cfg.get("overlay_offset", DEFAULTS["overlay_offset"]))
 
 
 def load() -> dict:

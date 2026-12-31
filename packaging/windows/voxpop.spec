@@ -11,9 +11,13 @@ if _spec_dir.suffix == ".spec":
     _spec_dir = _spec_dir.parent
 ROOT = _spec_dir.parents[1]
 QML_SRC = ROOT / "src" / "voxpop" / "ui" / "qml"
+ASSETS_SRC = ROOT / "src" / "voxpop" / "ui" / "assets"
 PYSIDE_QML = Path(PySide6.__file__).resolve().parent / "Qt" / "qml"
 
-datas = [(str(QML_SRC), "voxpop/ui/qml")]
+datas = [
+    (str(QML_SRC), "voxpop/ui/qml"),
+    (str(ASSETS_SRC), "voxpop/ui/assets"),
+]
 datas += collect_data_files("sounddevice")
 if PYSIDE_QML.is_dir():
     # Qt Quick Controls/Layouts/Window QML modules are loaded at runtime.
@@ -54,6 +58,7 @@ exe = EXE(
     bootloader_ignore_signals=False,
     strip=False,
     upx=False,
+    icon=str(ROOT / "packaging" / "windows" / "voxpop.ico"),
     console=False,
     disable_windowed_traceback=False,
     argv_emulation=False,

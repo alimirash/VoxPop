@@ -8,7 +8,14 @@ from __future__ import annotations
 
 import threading
 
-from PySide6.QtCore import Property, QObject, QThread, Signal, Slot
+from PySide6.QtCore import (
+    Property,
+    QFileSystemWatcher,
+    QObject,
+    QThread,
+    Signal,
+    Slot,
+)
 
 from .. import __version__ as APP_VERSION
 from .. import platform as plat
@@ -56,10 +63,13 @@ class SettingsBackend(QObject):
     changed = Signal()
     themeChanged = Signal()
     statusChanged = Signal()
+    overlayOffsetChanged = Signal()
+    logoChanged = Signal()
 
-    def __init__(self, hotkey=None, parent=None):
+    def __init__(self, hotkey=None, parent=None, overlay=None):
         super().__init__(parent)
         self._hotkey = hotkey
+        self._overlay = overlay
         self._workers: dict[str, _DownloadWorker] = {}
         self._progress: dict[str, tuple[int, int]] = {}
         cfg = config.load()
@@ -67,6 +77,8 @@ class SettingsBackend(QObject):
         self._theme = theme.theme_for(self._dark)
         self._api_url = str(cfg.get("api_url", config.DEFAULTS["api_url"]))
         self._shortcut = str(cfg.get("shortcut", config.DEFAULTS["shortcut"]))
+        self._overlay_offset = config.clamp_overlay_offset(
+            cfg.get("overlay_offset", config.DEFAULTS["overlay_offset"]))
         self._status = ""
         self._status_kind = "info"
         self._packs: list[dict] = []
@@ -74,16 +86,54 @@ class SettingsBackend(QObject):
         self._languages: list[dict] = []
         self._selected = models.get_language()
         self._window = None
+        self._logo_url = ""
+        self._logo_watcher = QFileSystemWatcher(self)
+        self._logo_watcher.directoryChanged.connect(self._on_logo_dir_changed)
+        self._sync_logo()
+        self._watch_logo_dir()
         self._refresh_state()
 
     # --- helpers ---------------------------------------------------------
     def attach_window(self, window) -> None:
         self._window = window
 
+    def _watch_logo_dir(self) -> None:
+        directory = config.CONFIG_DIR
+        if directory.is_dir():
+            path = str(directory)
+            if path not in self._logo_watcher.directories():
+                self._logo_watcher.addPath(path)
+
+    def _sync_logo(self) -> None:
+        path = config.logo_path()
+        url = ""
+        if path is not None:
+            try:
+                stamp = path.stat().st_mtime_ns
+            except OSError:
+                stamp = 0
+            url = f"{path.as_uri()}?v={stamp}"
+        if url != self._logo_url:
+            self._logo_url = url
+            self.logoChanged.emit()
+
+    def _on_logo_dir_changed(self, _path: str) -> None:
+        # The watcher can drop a directory that was replaced; re-arm it.
+        self._watch_logo_dir()
+        self._sync_logo()
+
     def _hotkey_impl(self):
         if self._hotkey is None:
             self._hotkey = _default_hotkey()
         return self._hotkey
+
+    def _notify_overlay_offset(self, offset: int) -> None:
+        if self._overlay is None or not hasattr(self._overlay, "set_offset"):
+            return
+        try:
+            self._overlay.set_offset(offset)
+        except Exception:  # noqa: BLE001 - preview must never block saving settings
+            pass
 
     def _set_status(self, text: str, kind: str = "info") -> None:
         self._status = text
@@ -175,6 +225,14 @@ class SettingsBackend(QObject):
     def shortcut(self) -> str:
         return self._shortcut
 
+    @Property(int, notify=overlayOffsetChanged)
+    def overlayOffset(self) -> int:
+        return self._overlay_offset
+
+    @Property(str, notify=logoChanged)
+    def logoUrl(self) -> str:
+        return self._logo_url
+
     @Property(str, notify=statusChanged)
     def status(self) -> str:
         return self._status
@@ -220,7 +278,35 @@ class SettingsBackend(QObject):
         cfg = config.load()
         self._api_url = str(cfg.get("api_url", config.DEFAULTS["api_url"]))
         self._shortcut = str(cfg.get("shortcut", config.DEFAULTS["shortcut"]))
+        offset = config.clamp_overlay_offset(
+            cfg.get("overlay_offset", config.DEFAULTS["overlay_offset"]))
+        if offset != self._overlay_offset:
+            self._overlay_offset = offset
+            self.overlayOffsetChanged.emit()
+        self._notify_overlay_offset(offset)
+        self._watch_logo_dir()
+        self._sync_logo()
         self._refresh_state()
+
+    @Slot(int)
+    def setOverlayOffset(self, offset: int) -> None:
+        offset = config.clamp_overlay_offset(offset)
+        if offset == self._overlay_offset:
+            return
+        cfg = config.load()
+        cfg["overlay_offset"] = offset
+        try:
+            config.save(cfg)
+        except OSError as exc:
+            self._set_status(f"Could not save overlay position: {exc}", "error")
+            return
+        self._overlay_offset = offset
+        self.overlayOffsetChanged.emit()
+        self._notify_overlay_offset(offset)
+        self._set_status(
+            "Overlay position updated live and saved.",
+            "success",
+        )
 
     @Slot(str, str, result=bool)
     def saveSettings(self, api_url: str, shortcut: str) -> bool:

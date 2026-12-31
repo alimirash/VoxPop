@@ -1,4 +1,6 @@
+import re
 import unittest
+from pathlib import Path
 
 from voxpop.ui import theme
 
@@ -23,6 +25,21 @@ class ThemeTests(unittest.TestCase):
         self.assertNotEqual(theme.LIGHT["accent"], "#000000")
         self.assertEqual(theme.theme_for(True)["name"], "dark")
         self.assertTrue(theme.theme_for(True)["isDark"] == "true")
+
+    def test_every_token_referenced_by_qml_exists_in_both_themes(self):
+        qml_dir = Path(__file__).resolve().parents[1] / "src" / "voxpop" / "ui" / "qml"
+        referenced = set()
+        for path in qml_dir.glob("*.qml"):
+            text = path.read_text(encoding="utf-8")
+            referenced.update(re.findall(r"(?<![\w.])(?:root\.)?(?:t|theme)\.([A-Za-z_][A-Za-z0-9_]*)", text))
+        self.assertTrue(referenced)
+        missing_light = sorted(referenced - set(theme.LIGHT))
+        missing_dark = sorted(referenced - set(theme.DARK))
+        self.assertEqual(missing_light, [])
+        self.assertEqual(missing_dark, [])
+        for key in ("overlaySuccessSoft", "overlaySuccessBorder"):
+            self.assertIn(key, theme.LIGHT)
+            self.assertIn(key, theme.DARK)
 
     def test_contrast_ratio_extremes_and_alpha_flattening(self):
         self.assertAlmostEqual(theme.contrast_ratio("#000000", "#FFFFFF"), 21.0, places=2)

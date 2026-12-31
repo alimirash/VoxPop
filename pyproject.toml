@@ -34,7 +34,7 @@ where = ["src"]
 version = {attr = "voxpop.__version__"}
 
 [tool.setuptools.package-data]
-"voxpop.ui" = ["qml/*.qml"]
+"voxpop.ui" = ["qml/*.qml", "assets/*.svg", "assets/png/*.png"]
 
 [tool.ruff]
 target-version = "py311"

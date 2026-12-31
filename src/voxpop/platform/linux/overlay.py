@@ -154,6 +154,10 @@ class OverlayServer:
     def set_level(self, level: float) -> None:
         self.send({"type": "level", "level": max(0.0, min(1.0, float(level)))})
 
+    def set_offset(self, offset: int) -> None:
+        value = max(0, min(240, int(offset)))
+        self.send({"type": "offset", "offset": value})
+
     def error(self, message: str) -> None:
         self.send({"type": "error", "message": message})
 

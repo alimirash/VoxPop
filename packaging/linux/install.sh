@@ -205,6 +205,18 @@ UNIT
 systemctl --user daemon-reload
 systemctl --user enable --now voxpop-ydotoold.service
 
+echo "==> Icons"
+ICON_ROOT="$HOME/.local/share/icons/hicolor"
+for size in 16 24 32 48 64 128 256 512; do
+    install -Dm644 "$SRC/src/voxpop/ui/assets/png/voxpop-${size}.png" \
+        "$ICON_ROOT/${size}x${size}/apps/voxpop.png"
+done
+install -Dm644 "$SRC/src/voxpop/ui/assets/voxpop-icon.svg" \
+    "$ICON_ROOT/scalable/apps/voxpop.svg"
+install -Dm644 "$SRC/src/voxpop/ui/assets/voxpop-symbolic.svg" \
+    "$ICON_ROOT/scalable/apps/voxpop-symbolic.svg"
+gtk-update-icon-cache -q -t "$ICON_ROOT" 2>/dev/null || true
+
 echo "==> Desktop entry / autostart"
 mkdir -p "$HOME/.local/share/applications"
 cat > "$HOME/.local/share/applications/voxpop.desktop" <<DESK
@@ -213,7 +225,7 @@ Type=Application
 Name=VoxPop
 Comment=Dictate into any app
 Exec=$BIN_DIR/voxpop settings
-Icon=audio-input-microphone
+Icon=voxpop
 Categories=Utility;
 Actions=toggle;
 

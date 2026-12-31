@@ -7,7 +7,14 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-const BOTTOM_GAP = 24;
+import {
+    clampOverlayOffset,
+    computePlacement,
+    offsetFromMessage,
+    resolveMonitorIndex,
+    shrinkWorkAreaForDock,
+} from './placement.js';
+
 const TICK_MS = 50;
 const BARS = [0.45, 0.7, 1, 0.8, 1, 0.65, 0.4];
 
@@ -23,6 +30,17 @@ function currentLanguage() {
     }
 }
 
+function currentOverlayOffset() {
+    try {
+        const path = GLib.build_filenamev([GLib.get_user_config_dir(), 'voxpop', 'config.json']);
+        const [, bytes] = GLib.file_get_contents(path);
+        const config = JSON.parse(new TextDecoder().decode(bytes));
+        return clampOverlayOffset(config?.overlay_offset);
+    } catch (e) {
+        return 0;
+    }
+}
+
 class VoxPopOverlay {
     constructor() {
         this._visible = false;
@@ -30,6 +48,10 @@ class VoxPopOverlay {
         this._message = '';
         this._level = 0;
         this._tickId = 0;
+        this._monitorIndex = -1;
+        this._offset = null;
+        this._struts = null;
+        this._strutsUpdatedId = 0;
 
         // Non-reactive, non-focusable shell actor: it never takes focus or input.
         this._box = new St.BoxLayout({
@@ -64,7 +86,32 @@ class VoxPopOverlay {
             trackFullscreen: false,
         });
         this._widthId = this._box.connect('notify::width', () => this._reposition());
-        this._monitorsId = Main.layoutManager.connect('monitors-changed', () => this._reposition());
+        this._heightId = this._box.connect('notify::height', () => this._reposition());
+        this._monitorsId = Main.layoutManager.connect('monitors-changed', () => {
+            this._monitorIndex = this._resolveMonitorIndex();
+            this._reposition();
+        });
+        this._workareasId = global.display.connect('workareas-changed', () => this._reposition());
+        this._extensionsChangedId = Main.extensionManager.connect(
+            'extension-state-changed', () => this._syncDockStruts());
+        this._syncDockStruts();
+    }
+
+    _syncDockStruts() {
+        if (this._struts && this._strutsUpdatedId) {
+            try {
+                this._struts.disconnect(this._strutsUpdatedId);
+            } catch (e) {
+                // The dock already destroyed its struts object.
+            }
+        }
+        this._struts = null;
+        this._strutsUpdatedId = 0;
+        const struts = Main.layoutManager.dashToDockStruts;
+        if (!struts)
+            return;
+        this._struts = struts;
+        this._strutsUpdatedId = struts.connect('updated', () => this._reposition());
     }
 
     destroy() {
@@ -73,14 +120,44 @@ class VoxPopOverlay {
             Main.layoutManager.disconnect(this._monitorsId);
             this._monitorsId = 0;
         }
+        if (this._workareasId) {
+            global.display.disconnect(this._workareasId);
+            this._workareasId = 0;
+        }
+        if (this._extensionsChangedId) {
+            Main.extensionManager.disconnect(this._extensionsChangedId);
+            this._extensionsChangedId = 0;
+        }
+        if (this._struts && this._strutsUpdatedId) {
+            try {
+                this._struts.disconnect(this._strutsUpdatedId);
+            } catch (e) {
+                // Already destroyed.
+            }
+        }
+        this._struts = null;
+        this._strutsUpdatedId = 0;
         if (this._box) {
             if (this._widthId)
                 this._box.disconnect(this._widthId);
+            if (this._heightId)
+                this._box.disconnect(this._heightId);
             this._widthId = 0;
+            this._heightId = 0;
             Main.layoutManager.removeChrome(this._box);
             this._box.destroy();
             this._box = null;
         }
+    }
+
+    _resolveMonitorIndex() {
+        const focusWindow = global.display.focus_window;
+        return resolveMonitorIndex({
+            focusMonitor: focusWindow?.get_monitor?.() ?? -1,
+            pointerMonitor: global.display.get_current_monitor?.() ?? -1,
+            primaryIndex: Main.layoutManager.primaryIndex,
+            monitorCount: Main.layoutManager.monitors?.length ?? 0,
+        });
     }
 
     handleMessage(msg) {
@@ -98,6 +175,14 @@ class VoxPopOverlay {
             if (this._visible && this._state === 'recording')
                 this._updateTick();
             break;
+        case 'offset': {
+            const offset = offsetFromMessage(msg);
+            if (offset !== null) {
+                this._offset = offset;
+                this._reposition();
+            }
+            break;
+        }
         case 'error':
             this._show('error', msg.message || 'Error');
             break;
@@ -111,6 +196,8 @@ class VoxPopOverlay {
         this._state = state;
         this._message = message;
         this._visible = true;
+        this._monitorIndex = this._resolveMonitorIndex();
+        this._offset = null;
         this._lang.text = currentLanguage();
         this._applyState();
         this._box.show();
@@ -177,19 +264,46 @@ class VoxPopOverlay {
         });
     }
 
+    _workAreaForMonitor(index) {
+        const monitors = Main.layoutManager.monitors ?? [];
+        const fallback = monitors[index] ?? Main.layoutManager.primaryMonitor;
+        if (!fallback)
+            return null;
+        let workArea = fallback;
+        try {
+            const rect = Main.layoutManager.getWorkAreaForMonitor(index);
+            if (rect)
+                workArea = {x: rect.x, y: rect.y, width: rect.width, height: rect.height};
+        } catch (e) {
+            // Fall back to the raw monitor rectangle.
+        }
+        const dock = Main.layoutManager.dashToDockStruts?.monitors?.[index] ?? null;
+        return shrinkWorkAreaForDock(workArea, dock, St.Side.BOTTOM);
+    }
+
     _reposition() {
         if (!this._box)
             return;
-        const monitor = Main.layoutManager.primaryMonitor;
-        if (!monitor)
+        const monitors = Main.layoutManager.monitors ?? [];
+        if (this._monitorIndex < 0 || this._monitorIndex >= monitors.length)
+            this._monitorIndex = this._resolveMonitorIndex();
+        const index = this._monitorIndex >= 0
+            ? this._monitorIndex
+            : Main.layoutManager.primaryIndex;
+        const workArea = this._workAreaForMonitor(index);
+        if (!workArea)
             return;
-        const x = monitor.x + Math.round((monitor.width - this._box.width) / 2);
-        const y = monitor.y + monitor.height - this._box.height - BOTTOM_GAP;
-        this._box.set_position(x, y);
+        const offset = this._offset ?? currentOverlayOffset();
+        const position = computePlacement(
+            workArea,
+            {width: this._box.width, height: this._box.height},
+            {offset});
+        this._box.set_position(position.x, position.y);
     }
 
     hide() {
         this._visible = false;
+        this._monitorIndex = -1;
         this._stopTick();
         if (this._box) {
             this._box.hide();

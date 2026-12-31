@@ -22,6 +22,7 @@ OutputBaseFilename=VoxPop-Setup-x64
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=voxpop.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 
 [Languages]

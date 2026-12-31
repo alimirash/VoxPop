@@ -23,6 +23,7 @@ class QtOverlay:
         self._backend = None
         self._engine = None
         self._window = None
+        self._offset = None
 
     def _ensure(self) -> None:
         if self._window is not None:
@@ -44,14 +45,16 @@ class QtOverlay:
         if window is None:
             return
         try:
-            from PySide6.QtGui import QGuiApplication
+            from PySide6.QtGui import QCursor, QGuiApplication
 
-            screen = QGuiApplication.primaryScreen()
+            screen = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
             if screen is None:
                 return
             area = screen.availableGeometry()
+            offset = (config.overlay_offset() if self._offset is None
+                      else config.clamp_overlay_offset(self._offset))
             x = area.x() + max(0, (area.width() - window.width()) // 2)
-            y = area.y() + max(0, area.height() - window.height() - 72)
+            y = area.y() + max(0, area.height() - window.height() - 72 - offset)
             window.setPosition(x, y)
         except Exception:  # noqa: BLE001
             log.debug("could not position the overlay", exc_info=True)
@@ -67,6 +70,7 @@ class QtOverlay:
 
     def show(self, state: str = "recording", message: str = "") -> None:
         self._ensure()
+        self._offset = None
         self._sync_theme_and_language()
         self._backend.setState(state, message)
         self._position()
@@ -84,6 +88,11 @@ class QtOverlay:
     def set_level(self, level: float) -> None:
         if self._backend is not None:
             self._backend.setLevel(level)
+
+    def set_offset(self, offset: int) -> None:
+        self._offset = config.clamp_overlay_offset(offset)
+        if self._window is not None:
+            self._position()
 
     def error(self, message: str) -> None:
         self._ensure()

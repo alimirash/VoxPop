@@ -42,9 +42,9 @@ cloud backend is available when you prefer a hosted model.
 - **One shortcut, clear status.** A GNOME Shell capsule on Linux and a
   non-focusable QML overlay on Windows show listening, processing, success and
   error states.
-- **Accessible settings.** The QML settings window provides light/dark glass
-  themes with an audited WCAG AA contrast palette, shortcut and endpoint
-  settings, and a language/model manager.
+- **Accessible settings.** The QML settings window provides light/dark
+  slate-and-mint themes with an audited WCAG AA contrast palette, shortcut and
+  endpoint settings, and a language/model manager.
 
 ## Quick start
 
@@ -76,9 +76,9 @@ The installer is per-user and does not require administrator privileges. Launch
 
 ## Screenshots
 
-The settings window and overlay use a glass style in light and dark themes. The
-complete set, including error states, is in [`docs/UI.md`](docs/UI.md) and
-[`docs/screenshots/`](docs/screenshots/).
+The settings window and overlay use VoxPop's slate-and-mint identity in light
+and dark themes. The complete set, including error states, is in
+[`docs/UI.md`](docs/UI.md) and [`docs/screenshots/`](docs/screenshots/).
 
 | Settings — light | Settings — dark |
 | --- | --- |
@@ -263,7 +263,7 @@ Errors appear in the overlay for a few seconds. The last recording is kept at
 Open settings with `voxpop settings` on Linux, `VoxPop.exe settings` on
 Windows, or the **VoxPop** launcher. The settings window manages the global
 shortcut, the optional cloud transcription URL, dictation language, model
-downloads, and the light/dark appearance.
+downloads, recording-overlay height, and the light/dark appearance.
 
 ### Files and paths
 
@@ -282,6 +282,21 @@ downloads, and the light/dark appearance.
 | `shortcut` | `Ctrl+Q` | Global dictation shortcut (GNOME custom keybinding on Linux; `RegisterHotKey` on Windows) |
 | `api_url` | `http://localhost:9000/v1/audio/transcriptions` | Transcription endpoint used only when the cloud backend is enabled |
 | `theme` | `light` | Settings/overlay appearance: `light` or `dark` |
+| `overlay_offset` | `0` | Extra pixels (0–240) to lift the recording overlay above its automatic position over the panel/dock; the Settings slider previews changes live and saves automatically |
+
+### Custom logo
+
+Drop an image named `logo.png` (or `logo.jpg`, `logo.jpeg`, `logo.webp`, or
+`logo.svg`) into the VoxPop config directory to replace the built-in VoxPop
+speech-bubble **V** mark in the Settings sidebar and About page:
+
+- Linux: `~/.config/voxpop/logo.png`
+- Windows: `%APPDATA%\VoxPop\logo.png`
+
+The image is rendered with `PreserveAspectFit` inside the rounded brand badge.
+If the custom image cannot be decoded, VoxPop falls back to the built-in
+speech-bubble **V** asset (or the simple **V** tile if assets are unavailable).
+Settings picks up the change immediately when a file is added or replaced.
 
 ### Environment variables
 
@@ -394,7 +409,7 @@ flowchart LR
 | Live typing | IBus engine (preedit + commit) | Final words via `SendInput` Unicode |
 | Recording indicator | GNOME Shell extension capsule | Non-focusable QML overlay |
 | Fallback insertion | `wl-copy` + `ydotool` | `SendInput` (clipboard untouched) |
-| Settings / overlay UI | QML (Qt Quick) glass windows | QML (Qt Quick) glass windows |
+| Settings / overlay UI | QML (Qt Quick) themed windows | QML (Qt Quick) themed windows |
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the package layout,
 protocols, state machine, threading rules, and platform adapter contracts.
@@ -440,8 +455,8 @@ branching, commits, and review expectations. Security issues should follow
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — packages, data flow, bridge
   protocol, state machine, threading, runtime paths, and release pipeline.
-- [`docs/UI.md`](docs/UI.md) — screenshots, glass design, contrast audit, and
-  the language/model manager.
+- [`docs/UI.md`](docs/UI.md) — screenshots, VoxPop visual identity, contrast
+  audit, and the language/model manager.
 - [`docs/GUIDE.fa.md`](docs/GUIDE.fa.md) — Persian user guide.
 - [`CHANGELOG.md`](CHANGELOG.md) — release history (Keep a Changelog format).
 - [`CONTRIBUTING.md`](CONTRIBUTING.md), [`SECURITY.md`](SECURITY.md), and

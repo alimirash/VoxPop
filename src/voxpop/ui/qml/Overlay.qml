@@ -3,8 +3,8 @@ import QtQuick.Window
 
 Window {
     id: root
-    width: 470
-    height: 104
+    width: 452
+    height: 84
     visible: false
     title: "VoxPop Overlay"
     color: "transparent"
@@ -35,58 +35,23 @@ Window {
     }
 
     Rectangle {
-        anchors.fill: parent
-        anchors.leftMargin: 14
-        anchors.rightMargin: 14
-        anchors.topMargin: 20
-        anchors.bottomMargin: 8
-        radius: 30
-        color: root.t.shadow
-    }
-
-    Rectangle {
         id: capsule
         anchors.fill: parent
-        anchors.leftMargin: 10
-        anchors.rightMargin: 10
-        anchors.topMargin: 10
-        anchors.bottomMargin: 16
-        radius: 28
+        radius: 24
         color: root.t.overlayBg
         border.width: 1
         border.color: root.t.overlayBorder
 
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: 1
-            height: 1
-            radius: 1
-            color: root.t.overlayTopEdge
-            opacity: 0.85
-        }
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.margins: 1
-            height: 1
-            radius: 1
-            color: root.t.overlayBorder
-            opacity: 0.45
-        }
-
         Row {
             anchors.fill: parent
-            anchors.leftMargin: 16
-            anchors.rightMargin: 18
-            spacing: 13
+            anchors.leftMargin: 14
+            anchors.rightMargin: 16
+            spacing: 12
 
             // Microphone badge.
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                width: 46; height: 46; radius: 23
+                width: 44; height: 44; radius: 22
                 color: root.isError ? root.t.dangerSoft : (root.isSuccess ? root.t.overlaySuccessSoft : root.t.accentSoft)
                 border.width: 1
                 border.color: root.isError ? root.t.dangerBorder : (root.isSuccess ? root.t.overlaySuccessBorder : root.t.accentBorder)
@@ -94,13 +59,13 @@ Window {
                     anchors.centerIn: parent
                     text: root.isError ? "!" : (root.isSuccess ? "✓" : "●")
                     color: root.isError ? root.t.overlayDanger : (root.isSuccess ? root.t.overlaySuccess : root.t.overlayAccent)
-                    font.pixelSize: root.isRecording ? 18 : 19
+                    font.pixelSize: root.isRecording ? 17 : 18
                     font.weight: Font.Bold
                 }
                 // Soft recording pulse ring.
                 Rectangle {
                     anchors.centerIn: parent
-                    width: 46; height: 46; radius: 23
+                    width: 44; height: 44; radius: 22
                     color: "transparent"
                     border.width: 1
                     border.color: root.t.overlayAccent
@@ -108,8 +73,8 @@ Window {
                     SequentialAnimation on scale {
                         running: root.isRecording
                         loops: Animation.Infinite
-                        NumberAnimation { from: 1.0; to: 1.45; duration: 1100; easing.type: Easing.OutCubic }
-                        NumberAnimation { from: 1.45; to: 1.0; duration: 0 }
+                        NumberAnimation { from: 1.0; to: 1.4; duration: 1100; easing.type: Easing.OutCubic }
+                        NumberAnimation { from: 1.4; to: 1.0; duration: 0 }
                     }
                 }
             }
@@ -117,18 +82,18 @@ Window {
             // Waveform or state glyph.
             Item {
                 anchors.verticalCenter: parent.verticalCenter
-                width: 76; height: 38
+                width: 70; height: 34
                 Row {
                     anchors.centerIn: parent
                     spacing: 4
                     Repeater {
                         model: 7
                         delegate: Rectangle {
-                            width: 5
+                            width: 4
                             height: root.isRecording
                                 ? 6 + (0.18 + root.level) * (12 + ((index * 7) % 4) * 5) * (0.55 + 0.45 * Math.abs(Math.sin(index * 1.7 + root.level * 4)))
                                 : (root.isBusy ? 8 + ((index % 3) * 5) : 6)
-                            radius: 2.5
+                            radius: 2
                             anchors.verticalCenter: parent.verticalCenter
                             color: root.isError ? root.t.overlayDanger : (root.isSuccess ? root.t.overlaySuccess : root.t.overlayAccent)
                             opacity: root.isRecording ? 0.95 : 0.65
@@ -139,12 +104,12 @@ Window {
 
             Column {
                 anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 46 - 76 - 60 - parent.spacing * 3
-                spacing: 3
+                width: parent.width - 44 - 70 - 56 - parent.spacing * 3
+                spacing: 2
                 Text {
                     text: root.headline
                     color: root.t.overlayText
-                    font.pixelSize: 16
+                    font.pixelSize: 15
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight
                     width: parent.width
@@ -165,6 +130,8 @@ Window {
                 height: 24
                 radius: 12
                 color: root.isError ? root.t.dangerSoft : (root.isSuccess ? root.t.overlaySuccessSoft : root.t.accentSoft)
+                border.width: 1
+                border.color: root.isError ? root.t.dangerBorder : (root.isSuccess ? root.t.overlaySuccessBorder : root.t.accentBorder)
                 Text {
                     id: stateLabel
                     anchors.centerIn: parent

@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import QUrl
+from PySide6.QtGui import QWindow
 from PySide6.QtQml import QQmlApplicationEngine
 
 from .. import platform as plat
@@ -31,7 +32,7 @@ def create_settings_engine(backend: SettingsBackend) -> tuple[QQmlApplicationEng
     if plat.is_windows():
         from ..platform.windows.backdrop import apply_backdrop
 
-        # Windows 11 Acrylic (Mica fallback) behind the layered QML glass.
+        # Windows 11 Acrylic (Mica fallback) and rounded window corners.
         apply_backdrop(window, dark=bool(backend.dark))
         backend.themeChanged.connect(
             lambda: apply_backdrop(window, dark=bool(backend.dark)))
@@ -52,14 +53,17 @@ def create_overlay_engine(backend: OverlayBackend) -> tuple[QQmlApplicationEngin
     return engine, window
 
 
-def open_settings() -> object:
+def open_settings(overlay=None) -> object:
     """Show the settings window, creating the engine on first use."""
     global _settings_engine, _settings_backend
     if _settings_engine is None:
-        _settings_backend = SettingsBackend()
+        _settings_backend = SettingsBackend(overlay=overlay)
         _settings_engine, _ = create_settings_engine(_settings_backend)
     window = _settings_engine.rootObjects()[0]
-    window.show()
+    if window.visibility() == QWindow.Visibility.Minimized:
+        window.showNormal()
+    else:
+        window.show()
     window.raise_()
     window.requestActivate()
     return window

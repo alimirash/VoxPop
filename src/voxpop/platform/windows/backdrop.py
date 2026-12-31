@@ -1,7 +1,7 @@
 """Best-effort Windows 11 backdrop helpers (Mica/Acrylic + non-focusable overlay).
 
 All calls are no-ops on other platforms so the same UI code runs in tests and
-on Linux. Failures are swallowed: the layered QML glass still looks correct on
+on Linux. Failures are swallowed: the flat QML surfaces still look correct on
 older Windows builds without DWM backdrop support.
 """
 from __future__ import annotations

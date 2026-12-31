@@ -92,7 +92,7 @@ class Controller(QObject):
             from .ui.qml_app import open_settings
 
             try:
-                open_settings()
+                open_settings(self.overlay)
             except Exception:  # noqa: BLE001 - keep the daemon alive if QML fails
                 log.exception("could not open the settings window")
         elif cmd == "quit":

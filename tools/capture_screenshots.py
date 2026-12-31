@@ -48,13 +48,11 @@ def backdrop(width: int, height: int, dark: bool) -> QImage:
     painter = QPainter(image)
     gradient = QLinearGradient(QPointF(0, 0), QPointF(width, height))
     if dark:
-        gradient.setColorAt(0.0, QColor("#1B2233"))
-        gradient.setColorAt(0.5, QColor("#141827"))
-        gradient.setColorAt(1.0, QColor("#0B0D14"))
+        gradient.setColorAt(0.0, QColor("#1C202B"))
+        gradient.setColorAt(1.0, QColor("#12141C"))
     else:
-        gradient.setColorAt(0.0, QColor("#F3E4D2"))
-        gradient.setColorAt(0.5, QColor("#E7EEF8"))
-        gradient.setColorAt(1.0, QColor("#D6E2F3"))
+        gradient.setColorAt(0.0, QColor("#FFFFFF"))
+        gradient.setColorAt(1.0, QColor("#E8EDF2"))
     painter.fillRect(0, 0, width, height, gradient)
     painter.end()
     return image

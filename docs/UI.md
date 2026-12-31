@@ -1,20 +1,50 @@
 # VoxPop UI
 
 The settings window and recording overlay are QML (Qt Quick) windows rendered by
-`PySide6-Essentials`. They use a simulated glass style: a rounded translucent
-shell, layered ambient colour glows, a 1px light top edge and a soft drop
-shadow. On Windows 11 the **settings window** can additionally request the
-system backdrop (`DWMWA_SYSTEMBACKDROP_TYPE` Mica/Acrylic) behind the same
-translucent layers; the recording overlay remains a non-focusable layered QML
-window. Every text and background colour comes from the explicit `LIGHT`/`DARK`
-token tables in `src/voxpop/ui/theme.py`; QML files do not hard-code colours.
+`PySide6-Essentials`. The settings window uses the native operating-system
+window frame and title-bar controls (move, resize, minimize, maximize/restore
+and close) on Linux and Windows, and its layout adapts to small windows: the
+sidebar switches to an icon rail below 840 px and card action rows stack below
+760 px, with vertical scrolling on every page. The overlay stays intentionally
+frameless and non-focusable. It is positioned on the focused monitor using that
+monitor's work area, so it sits above the GNOME top panel and dock (including
+auto-hide dash-to-dock reserved space) rather than underneath them. A
+**Recording overlay position** slider in Settings → General adds up to 240 px
+of extra lift (`overlay_offset` in `config.json`). Each drag update is sent to
+the live overlay immediately (GNOME extension via its Unix socket, Windows QML
+overlay directly) and saved automatically, so a visible capsule moves in real
+time instead of waiting for the next dictation session. The Windows QML overlay
+uses the active screen's available geometry and the same setting.
+
+Both windows use a flat, minimal slate-and-mint identity: rounded surfaces,
+1 px quiet borders, no gradients or glow effects, and a dark slate recording
+capsule that stays legible over any app. The dark theme uses `#171923`
+background, `#222633` surfaces, `#292F3D` elevated surfaces, `#343B4A`
+borders, `#29C9A5` accent, `#F4F6F8` primary text and `#9298A8` secondary
+text; the light theme mirrors those roles with accessible equivalents. On
+Windows 11 the **settings window** can additionally request rounded window
+corners and the system backdrop (`DWMWA_SYSTEMBACKDROP_TYPE` Mica/Acrylic).
+Every text and background colour comes from the explicit `LIGHT`/`DARK` token
+tables in `src/voxpop/ui/theme.py`; QML files do not hard-code colours.
+Interactive controls are Qt Quick Controls (`Button`, `TextField`) with
+keyboard focus rings and accessible names/roles. The settings window has no
+hover tooltip popups; long dynamic values wrap or elide in place instead, with
+their full text exposed through accessible names/descriptions.
+
+The About page is a high-level product overview: a brand hero with version
+badge, a two-column list of highlights, and a short open-source note. It does
+not expose internal file paths or checksums. The built-in VoxPop mark is a
+clean speech-bubble **V** in the app palette, supplied as SVG and raster icon
+assets under `src/voxpop/ui/assets/`. A custom logo placed at
+`~/.config/voxpop/logo.png` (or `.jpg`, `.jpeg`, `.webp`, `.svg`) replaces that
+mark in the sidebar brand badge and About hero; if the custom image cannot be
+decoded, the built-in mark remains available and the **V** fallback is used.
 
 ## Screenshots
 
 Both windows are shown in both themes. Screenshots are generated headlessly by
 `tools/capture_screenshots.py` (offscreen Qt Quick, software renderer) and
-composited on a neutral desktop-style backdrop so the translucent glass and
-shadow are visible.
+composited on a neutral desktop-style backdrop.
 
 ### Settings — light
 
@@ -54,8 +84,8 @@ reported ratio matches what the eye sees. `tests/test_theme.py` enforces AA
 
 | Theme | Pairs checked | Lowest ratio | Pair |
 | --- | --- | --- | --- |
-| Light | 35 | 4.59:1 | success status on soft panel |
-| Dark | 35 | 4.93:1 | overlay accent badge text |
+| Light | 35 | 4.63:1 | success status on soft panel |
+| Dark | 35 | 5.01:1 | muted text on card |
 
 All pairs pass AA in both themes. Run the report yourself:
 

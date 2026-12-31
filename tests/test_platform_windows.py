@@ -221,6 +221,56 @@ class QtOverlayTests(unittest.TestCase):
          models.MODELS_DIR, models.ENV_FILE) = self._old
         self.tmp.cleanup()
 
+    def test_overlay_position_respects_available_geometry_and_user_offset(self):
+        from PySide6.QtGui import QGuiApplication
+
+        overlay = QtOverlay(dark=False)
+        try:
+            overlay.show("recording")
+            self.app.processEvents()
+            window = overlay._window
+            self.assertIsNotNone(window)
+            self.assertTrue(window.isVisible())
+            screen = QGuiApplication.screenAt(
+                __import__("PySide6.QtGui", fromlist=["QCursor"]).QCursor.pos()
+            ) or QGuiApplication.primaryScreen()
+            area = screen.availableGeometry()
+            base_y = area.y() + max(0, area.height() - window.height() - 72)
+            self.assertEqual(window.y(), base_y)
+
+            cfg = config.load()
+            cfg["overlay_offset"] = 80
+            config.save(cfg)
+            overlay.set_state("processing")
+            self.app.processEvents()
+            self.assertEqual(window.y(), max(area.y(), base_y - 80))
+        finally:
+            overlay.stop()
+            self.app.processEvents()
+
+    def test_overlay_moves_live_when_offset_changes_without_new_state(self):
+        overlay = QtOverlay(dark=False)
+        try:
+            overlay.show("recording")
+            self.app.processEvents()
+            window = overlay._window
+            self.assertIsNotNone(window)
+            from PySide6.QtGui import QCursor, QGuiApplication
+
+            screen = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
+            area = screen.availableGeometry()
+            base_y = area.y() + max(0, area.height() - window.height() - 72)
+            self.assertEqual(window.y(), base_y)
+            overlay.set_offset(80)
+            self.app.processEvents()
+            self.assertEqual(window.y(), max(area.y(), base_y - 80))
+            overlay.set_offset(0)
+            self.app.processEvents()
+            self.assertEqual(window.y(), base_y)
+        finally:
+            overlay.stop()
+            self.app.processEvents()
+
     def test_overlay_lifecycle_and_states(self):
         overlay = QtOverlay(dark=False)
         try:
