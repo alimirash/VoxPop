@@ -1,6 +1,6 @@
 # راهنمای VoxPop
 
-تایپ صوتی زنده و محلی برای Ubuntu GNOME (Wayland). با `Ctrl+Q` شروع به صحبت می‌کنی، متن هم‌زمان در کادر فعال نوشته می‌شود و با `Ctrl+Q` دوباره تمام می‌شود. در حالت پیش‌فرض TinyASR کاملاً روی همین سیستم اجرا می‌شود و هیچ صدا یا متنی به اینترنت فرستاده نمی‌شود. جزئیات نصب و همه‌ی تنظیمات در `README.md` است.
+تایپ صوتی زنده و محلی برای Ubuntu GNOME (Wayland) و Windows 10/11. با `Ctrl+Q` شروع به صحبت می‌کنی، متن در کادر فعال نوشته می‌شود و با `Ctrl+Q` دوباره تمام می‌شود. در حالت پیش‌فرض TinyASR کاملاً روی همین سیستم اجرا می‌شود و صدای تو به اینترنت فرستاده نمی‌شود. جزئیات نصب و همه‌ی تنظیمات در [README.md](../README.md) است.
 
 ## استفاده
 
@@ -30,13 +30,14 @@
 | `src/voxpop/platform/linux/ibus.py`، `ime_engine.py` | تایپ زنده با IBus (preedit و commit) |
 | `src/voxpop/platform/linux/inserter.py` | paste جایگزین وقتی IBus کار نمی‌کند |
 | `src/voxpop/platform/linux/overlay.py`، `extension/` | ارسال وضعیت از طریق Unix socket و نمایش کپسول در GNOME Shell |
-| `src/voxpop/ui/` | پنجره‌ی QML تنظیمات و overlay با ظاهر شیشه‌ای روشن/تیره |
+| `src/voxpop/ui/` | پنجره‌ی QML تنظیمات و overlay با ظاهر شیشه‌ای روشن/تیره و مدیریت زبان/مدل‌ها |
 | `src/voxpop/core/models.py` | فهرست مدل‌های `.tzf` و خواندن/نوشتن زبان |
 | `src/voxpop/core/packs.py` | فهرست ۳۸ بسته‌ی TinyASR با revision ثابت و بررسی SHA-256 |
 | `src/voxpop/platform/windows/` | میان‌بر `RegisterHotKey`، تزریق `SendInput`، overlay غیرفعال‌کننده‌ی focus و IPC محلی |
 | `src/voxpop/core/config.py` | تنظیمات `config.json` و مسیرهای XDG/AppData |
 | `packaging/linux/` | نصب، حذف و ساخت بسته برای انتقال |
 | `packaging/windows/` | ساخت bridge با MSVC، بسته‌ی PyInstaller و installer اینو ستاپ |
+| `docs/ARCHITECTURE.md`، `docs/UI.md` | معماری، پروتکل bridge و مستندات رابط کاربری |
 
 ## زبان و مدل‌ها
 
@@ -90,7 +91,7 @@ cd voxpop
 | نمایش وضعیت | پنجره‌ی QML با `Qt.WindowDoesNotAcceptFocus` و `WS_EX_NOACTIVATE` که focus نمی‌گیرد |
 | ارتباط محلی | TCP روی `127.0.0.1` با توکن تصادفی در `%LOCALAPPDATA%\VoxPop\control.json` |
 | میان‌بر سراسری | `RegisterHotKey` در یک thread جدا |
-| ظاهر | شیشه‌ی QML با پس‌زمینه‌ی Acrylic/Mica در Windows 11 |
+| ظاهر | پنجره‌ی شیشه‌ای QML؛ پنجره‌ی تنظیمات در Windows 11 پس‌زمینه‌ی Acrylic/Mica را در صورت پشتیبانی سیستم درخواست می‌کند |
 | bridge | `tinyasr_bridge.exe` ساخته‌شده با MSVC و `tinyasr.lib` |
 | بسته‌بندی | PyInstaller + Inno Setup؛ artifact در همان Release منتشر می‌شود |
 

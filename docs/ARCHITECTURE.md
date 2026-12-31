@@ -1,19 +1,39 @@
 # VoxPop architecture
 
-VoxPop is a local-first dictation app with one shared core and two platform
-adapters. A long-lived daemon records the microphone, streams audio to the
-TinyASR C bridge, and inserts text into the focused application. On Linux it
-uses an IBus engine for live preedit/commit and a GNOME Shell capsule; on
+VoxPop is a local-first dictation app with one shared Python core and thin
+platform adapters. A long-lived daemon records the microphone, streams audio to
+the TinyASR C bridge, and inserts text into the focused application. On Linux
+it uses an IBus engine for live preedit/commit and a GNOME Shell capsule; on
 Windows it registers a global hotkey, shows a non-focusable QML overlay, and
 inserts final words with `SendInput`. A small stdlib CLI sends commands over a
 local control channel.
+
+## Architecture overview
+
+```mermaid
+flowchart LR
+    accTitle: VoxPop architecture overview
+    accDescr: A shortcut command reaches the daemon over a local control channel, recorded audio goes to local TinyASR or the optional cloud endpoint, and finalized text is inserted through IBus or the platform fallback.
+
+    shortcut([⌨️ Global shortcut]) --> cli[⚙️ voxpop CLI]
+    cli -->|local socket / loopback TCP| daemon[🖥️ Daemon and controller]
+    daemon --> recorder[🎙️ Recorder 16 kHz mono]
+    recorder --> backend{⚙️ Backend}
+    backend -->|tinyasr| bridge[🧠 TinyASR C bridge]
+    backend -->|openai| cloud[☁️ Cloud transcription API]
+    bridge --> transcript[📝 Transcript state]
+    transcript --> insert[📋 IBus / clipboard / SendInput]
+    cloud --> insert
+    daemon -.-> overlay[🪟 GNOME capsule / QML overlay]
+```
 
 ## Package layout
 
 ```text
 src/voxpop/
+  __init__.py          package version (single source of truth)
   __main__.py          python -m voxpop -> cli
-  cli.py               voxpop toggle|settings|quit|start (stdlib only)
+  cli.py               voxpop toggle|settings|quit|start|ping (stdlib only)
   daemon.py            Qt event loop + control server (Unix socket or loopback TCP)
   controller.py        session orchestration, threads, signals, fallback insertion
   core/                pure logic; no Qt/gi/sounddevice/subprocess/platform imports
@@ -54,35 +74,39 @@ native/
 extension/             GNOME Shell overlay extension (voxpop-position@local)
 packaging/linux/       install.sh, uninstall.sh, pack.sh
 packaging/windows/     build-bridge.ps1, voxpop.spec, runtime_qml.py, voxpop.iss, daemon_entry.py
-.github/workflows/     ci.yml, codeql.yml, release.yml
+docs/                  architecture, UI notes, Persian guide, screenshots
+tools/                 capture_screenshots.py
+.github/workflows/     ci.yml, codeql.yml, dependency-review.yml, release.yml
 tests/                 stdlib unittest suite (no pytest)
 ```
 
-Dependency direction: `core/` imports only the standard library. `asr/`,
-`audio/`, `ui/`, `platform/`, `controller.py`, and `daemon.py` may import
-`core/`; `core/` never imports them. Platform code is reached through
-`platform/__init__.py` and the small protocols in `platform/base.py`, so
-`controller.py` contains no direct Linux- or Windows-only imports at module
-load time.
+Dependency direction: `core/` contains pure logic with no Qt, `gi`,
+`sounddevice`, subprocess, or platform imports; it uses the standard library
+and the package version from `voxpop.__init__`. `asr/`, `audio/`, `ui/`,
+`platform/`, `controller.py`, and `daemon.py` may import `core/`; `core/` never
+imports them. Platform code is reached through `platform/__init__.py` and the
+small protocols in `platform/base.py`, so `controller.py` contains no direct
+Linux- or Windows-only imports at module load time.
 
 ## Data flow
 
 1. **Command**
    - Linux: the GNOME shortcut or desktop entry runs `voxpop toggle`; `cli.py`
-     writes one line to `$XDG_RUNTIME_DIR/voxpop.sock`, spawning the daemon if
-     absent.
+     writes one line to `$XDG_RUNTIME_DIR/voxpop.sock` and spawns the daemon
+     detached if no instance is running.
    - Windows: `WinHotkey` receives `WM_HOTKEY` on a message-loop thread and
      emits a Qt signal into `Controller.toggle()` on the main thread. The
      frozen `VoxPop.exe` doubles as the CLI (`VoxPop.exe <command>`); both it
      and the source CLI talk to the daemon over a token-authenticated loopback
-     TCP socket whose port/token live in
+     TCP socket whose port and token live in
      `%LOCALAPPDATA%\VoxPop\control.json`.
 2. **Daemon** — `daemon.py` owns `QApplication` and a `Controller`. On Linux the
    control server is a `QLocalServer`; on Windows it is a `QTcpServer` bound to
    `127.0.0.1` with an ephemeral port. Commands run on the Qt main thread.
 3. **Recording** — `Controller.start()` creates a `Session` and starts
-   `Recorder`. PortAudio callbacks append int16 chunks and forward float32 mono
-   chunks to a queue; a pump thread feeds `TinyAsrBridge.push_audio`.
+   `Recorder`. PortAudio callbacks append int16 chunks for the WAV save and
+   forward float32 mono chunks to a queue; a pump thread feeds
+   `TinyAsrBridge.push_audio`.
 4. **TinyASR setup** — a worker thread resolves the language, checks the model
    and VAD files, attaches the IBus engine on Linux (skipped on Windows),
    preloads the bridge (`PRELOAD asr vad`) and starts the session (`START
@@ -94,11 +118,14 @@ load time.
    commits during a blip are buffered and flushed on focus-in.
 6. **Insertion on stop**
    - Linux: remaining text not committed live is pasted by `WaylandInserter`
-     (clipboard snapshot, `wl-copy`, `ydotool`, restore). The previous IBus
-     engine is always restored.
+     (snapshot text clipboard/primary, `wl-copy`, `ydotool`, restore). The
+     previous IBus engine is always restored.
    - Windows: the session never enters live mode, so `WindowsInserter` types
      the finalized text once via `SendInput` Unicode key events. It does not
      touch the clipboard and never inserts tentative words.
+   - Cloud: when the cloud backend is active, the recorded WAV is transcribed
+     by `asr/cloud.py` and the returned text is inserted on stop using the
+     platform fallback inserter.
 7. **Overlay**
    - Linux: `OverlayServer` broadcasts JSON lines on
      `$XDG_RUNTIME_DIR/voxpop-overlay.sock`; the GNOME Shell extension draws
@@ -106,10 +133,31 @@ load time.
    - Windows: `QtOverlay` drives `Overlay.qml` (a `Qt.Tool` window with
      `WindowDoesNotAcceptFocus | WindowTransparentForInput`, additionally
      `WS_EX_NOACTIVATE | WS_EX_TRANSPARENT`). The settings window applies the
-     Windows 11 Acrylic/Mica backdrop with `DwmSetWindowAttribute`.
-8. **Cloud fallback** — only when `VOXPOP_BACKEND=openai`; `asr/cloud.py`
-   sends the WAV to the configured URL. TinyASR mode never calls it and never
-   reads `VOXPOP_API_KEY`.
+     best-effort Windows 11 Acrylic/Mica backdrop with `DwmSetWindowAttribute`.
+8. **Cloud fallback** — only when the backend resolves to cloud (`openai`, or
+   aliases `cloud`, `whisper`, `api`); `asr/cloud.py` sends the WAV to the
+   configured URL. TinyASR mode never calls it and never reads
+   `VOXPOP_API_KEY`. A URL containing `openrouter.ai` uses a JSON/base64
+   `input_audio` request; other endpoints receive multipart form data.
+
+### Bridge protocol
+
+`native/tinyasr_bridge.c` reads one tab-separated command per line from stdin
+and writes one JSON object per line to stdout. Python talks to it through
+`asr/tinyasr.py`.
+
+| Command | Arguments | Output |
+| --- | --- | --- |
+| `PRELOAD` | `<asr_path>\t<vad_path>` (`vad_path` may be `-` or omitted) | `{"type":"ready",...}` or `{"type":"error","message":...}` |
+| `START` | `<language>` | No success line; an error line on failure |
+| `AUDIO` | `<base64 float32 little-endian mono PCM>` | `{"type":"events","events":[...]}` when there are events |
+| `FINISH` | none | Optional `{"type":"finish_events",...}` followed by `{"type":"done"}` |
+| `PING` | none | `{"type":"pong"}` |
+| `QUIT` | none | Process exits |
+
+Errors use `{"type":"error","message":"..."}`. The bridge links the TinyASR C
+API (`libtinyasr.a` on Linux, `tinyasr.lib` on Windows) and keeps the loaded
+models and session in process memory.
 
 ## Settings and model manager
 
@@ -117,18 +165,27 @@ load time.
 `OverlayBackend`. Both engines call `backend.setParent(engine)` before
 `setContextProperty` so Python ownership survives. Colours come only from the
 explicit token tables in `ui/theme.py`; `tests/test_theme.py` enforces WCAG AA
-for every foreground/background pair in both themes.
+for every foreground/background pair in both themes. The settings UI also
+toggles appearance, validates and applies the shortcut/endpoint, and updates
+`config.json` and the language env line.
 
 `core/packs.py` pins the official `TelegramMessenger/TinyASR` revision and the
 SHA-256/size of all 38 language packs plus `silero_vad.onnx.gz`. Downloads run
 on a `QThread`, report byte progress, support cancellation, verify the digest
-before decompressing, and install atomically. Removal deletes only the `.tzf`.
+before decompressing, and install atomically. Removal deletes only the `.tzf`;
+the VAD model is kept.
 
 ## Session state machine
 
-`idle -> preparing -> recording -> finishing -> processing -> pasting -> success -> idle`.
-Errors move to `error` (auto-hide) and a toggle restarts. `finishing`,
-`processing`, `pasting`, and `success` ignore repeated toggles. Already
+```text
+TinyASR: idle -> preparing -> recording -> finishing -> pasting -> success -> idle
+Cloud:   idle -> preparing -> recording -> processing -> pasting -> success -> idle
+Errors:  any active state -> error -> idle (auto-hide)
+```
+
+`finishing`, `processing`, `pasting`, and `success` ignore repeated toggles.
+The overlay receives `recording`, `processing`, `pasting` (Windows), `success`,
+or `error` updates independently of the controller state names. Already
 committed IBus text is never rewritten.
 
 ## Threading rules
@@ -155,51 +212,66 @@ PyInstaller build it is the directory containing the executable). From it:
 | Control | `$XDG_RUNTIME_DIR/voxpop.sock` | `%LOCALAPPDATA%\VoxPop\control.json` (loopback TCP) |
 | Overlay | `$XDG_RUNTIME_DIR/voxpop-overlay.sock` | in-process QML window |
 | IME | `$XDG_RUNTIME_DIR/voxpop-ime.sock` | none (final-word SendInput) |
+| Models | install: `~/.local/share/voxpop/models`; source: `<repo>/models` | install: `%LOCALAPPDATA%\Programs\VoxPop\models`; source: `<repo>\models` |
+
+`VOXPOP_TINYASR_MODELS` overrides the models directory and `VOXPOP_BRIDGE`
+overrides the bridge path (both from the process environment). The env file is
+read only for `VOXPOP_BACKEND`, `VOXPOP_LANGUAGE`, `VOXPOP_API_KEY`, and
+`VOXPOP_MODEL`; process environment variables take precedence. See the README
+for the complete variable reference.
 
 ## Packaging and release
 
 - `packaging/linux/pack.sh` builds `voxpop-bundle.tar.gz` (or
   `VOXPOP_BUNDLE_OUT`) with source, extension, docs, prebuilt bridge and
-  optional local model archives. `install.sh` downloads any missing default
-  packs through `core.packs` with pinned SHA-256 verification.
+  optional local model archives. It excludes caches and internal planning
+  documents. `install.sh` downloads any missing default packs through
+  `core.packs` with pinned SHA-256 verification.
 - `packaging/windows/build-bridge.ps1` builds `tinyasr_bridge.exe` with MSVC
-  against `tinyasr.lib`; `voxpop.spec` builds the `VoxPop` PyInstaller bundle
-  (daemon + CLI dispatcher + QML data); `voxpop.iss` builds the per-user Inno
-  Setup installer.
-- `.github/workflows/ci.yml` runs on pushes to `main`, pull requests and
-  `workflow_call`: unit tests on Ubuntu and Windows (Python 3.11/3.12), lint
-  and shell checks, dependency review on PRs, and Linux/Windows package builds
+  against `tinyasr.lib` and the Windows system libraries; `voxpop.spec` builds
+  the `VoxPop` PyInstaller bundle (daemon + CLI dispatcher + QML data);
+  `voxpop.iss` builds the per-user Inno Setup installer.
+- `.github/workflows/ci.yml` runs on pushes to `main`, pull requests,
+  `workflow_dispatch`, and `workflow_call`: unit tests on Ubuntu and Windows
+  (Python 3.11/3.12), lint and shell checks, and Linux/Windows package builds
   from a pinned TinyASR commit. The Linux build verifies the bundle contents
-  (no internal plans) and smoke-tests the bridge.
+  (no internal planning documents) and smoke-tests the bridge.
+- `.github/workflows/dependency-review.yml` runs dependency review on pull
+  requests.
+- `.github/workflows/codeql.yml` runs CodeQL analysis for Python on pushes,
+  pull requests, and a weekly schedule.
 - `.github/workflows/release.yml` runs on `v*` tags, validates the tag against
   `voxpop.__version__`, calls `ci.yml`, and publishes both artifacts plus
   `SHA256SUMS.txt` to the GitHub Release.
-- `.github/workflows/codeql.yml` runs CodeQL analysis for Python on pushes,
-  pull requests and a weekly schedule.
-- `pack.sh` defensively removes `docs/superpowers` so internal planning notes
-  never enter a published bundle.
 
 ## Adding a platform
 
-1. Create `platform/<name>/` and implement the four protocols from
-   `platform/base.py`: `Hotkey` (`validate/apply/remove`), `TextInserter`
+1. Create `platform/<name>/` and implement the protocols from
+   `platform/base.py` that the platform needs: `Hotkey`
+   (`validate/apply/remove`), `TextInserter`
    (`snapshot/set_clipboard/paste/restore`), `Overlay`
    (`show/set_state/set_level/error/hide`), and `IPC` (`start/stop`).
 2. Add a stdlib-compatible control client/server (Unix socket on Linux, local
-   token-authenticated TCP on Windows).
-3. Wire the adapters into `platform/__init__.py`; keep `core/` OS-free and
-   `controller.py` free of top-level platform imports.
-4. Add packaging under `packaging/<name>/` and wire it into the release
-   workflow.
+   token-authenticated TCP on Windows) and expose the module selected by
+   `platform.control_ipc()`.
+3. Wire the overlay, inserter, hotkey, optional IME, and control module into
+   `platform/__init__.py`; keep `core/` OS-free and `controller.py` free of
+   top-level platform imports.
+4. Add packaging under `packaging/<name>/` and wire it into the CI and release
+   workflows.
 
 ## Tests
 
 ```bash
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python -m unittest discover -s tests -v
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src \
+QT_QPA_PLATFORM=offscreen QSG_RHI_BACKEND=software \
+python -m unittest discover -s tests -v
 ```
 
 The suite uses stdlib `unittest` and fakes/offscreen Qt, so it runs without a
 display, microphone, or TinyASR library. It covers transcript assembly, model
 packs, config/language handling, theme contrast, QML loading and state
 bindings, Linux socket servers, and the Windows shortcut parser, SendInput
-encoding, loopback IPC server and QML overlay lifecycle.
+encoding, loopback IPC server and QML overlay lifecycle. Tests skip Unix-socket
+and `gi`/IBus cases when those dependencies are unavailable on the current
+platform.

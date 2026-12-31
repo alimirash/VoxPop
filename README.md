@@ -2,106 +2,190 @@
 
 [![CI](https://github.com/alimirash/VoxPop/actions/workflows/ci.yml/badge.svg)](https://github.com/alimirash/VoxPop/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/alimirash/VoxPop/actions/workflows/codeql.yml/badge.svg)](https://github.com/alimirash/VoxPop/actions/workflows/codeql.yml)
+[![Latest release](https://img.shields.io/github/v/release/alimirash/VoxPop)](https://github.com/alimirash/VoxPop/releases/latest)
 
-Local-first voice dictation for Ubuntu GNOME (Wayland) and Windows 10/11.
-Press `Ctrl+Q` anywhere, speak, and finish with `Ctrl+Q` again. TinyASR runs
-locally on your machine; the default mode sends no audio or text to the network.
-An optional OpenAI-compatible backend can be enabled with `VOXPOP_BACKEND=openai`.
+**Press a shortcut, speak, and watch your words land in the focused app.**
 
-- **Linux / GNOME Wayland:** live underlined preedit and committed words through
-  a small IBus engine, with clipboard + `ydotool` paste fallback. The recording
-  indicator is a non-focusable GNOME Shell capsule.
-- **Windows:** global hotkey via `RegisterHotKey`, a non-focusable QML overlay
-  with a Windows 11 Acrylic/Mica backdrop, and final text typed into the focused
-  window with `SendInput` Unicode events (clipboard untouched).
-- **Both:** QML settings window with macOS-like light/dark glass styling, a
-  language manager for all 38 TinyASR packs (73 languages) with pinned-revision
-  downloads and SHA-256 verification, and a local TinyASR backend by default.
+VoxPop is local-first voice dictation for **Ubuntu GNOME on Wayland** and
+**Windows 10/11**. The default backend runs TinyASR entirely on your machine,
+so dictated audio and text stay on the device. An optional OpenAI-compatible
+cloud backend is available when you prefer a hosted model.
 
-## Download
+## Contents
 
-Prebuilt artifacts are attached to the latest
-[GitHub Release](https://github.com/alimirash/VoxPop/releases/latest).
+- [Features](#features)
+- [Quick start](#quick-start)
+- [Screenshots](#screenshots)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Configuration](#configuration)
+- [Architecture](#architecture)
+- [Troubleshooting](#troubleshooting)
+- [Development](#development)
+- [Documentation](#documentation)
+- [License](#license)
 
-| Platform | Download | Install |
-| --- | --- | --- |
-| Linux x86_64 (Ubuntu GNOME Wayland) | [`voxpop-linux-x86_64.tar.gz`](https://github.com/alimirash/VoxPop/releases/latest/download/voxpop-linux-x86_64.tar.gz) | Extract, then run `./voxpop/setup.sh` |
-| Windows 10/11 x64 | [`VoxPop-Setup-x64.exe`](https://github.com/alimirash/VoxPop/releases/latest/download/VoxPop-Setup-x64.exe) | Run the per-user installer (no admin required) |
+## Features
 
-The Linux bundle contains the source, GNOME extension, IBus engine and a
-prebuilt TinyASR bridge; `setup.sh` installs system packages with `sudo`,
-deploys to `~/.local/share/voxpop`, and downloads any missing default model
-packs from the pinned official TinyASR repository. The Windows installer
-deploys to `%LOCALAPPDATA%\Programs\VoxPop`, includes the bridge and default
-model packs, and creates Start Menu, optional desktop and optional login
-autostart shortcuts.
+- **Local by default.** TinyASR runs through a native C bridge on the same
+  machine. Local dictation makes no cloud calls for audio or text; in local
+  mode the only network access is downloading model packs when one is missing.
+- **Live typing on Linux.** An IBus engine shows underlined preedit and commits
+  finalized words as you speak. If live IBus typing is unavailable, VoxPop
+  falls back to a clipboard + `ydotool` paste on stop.
+- **Insert on stop on Windows.** A global `RegisterHotKey` shortcut starts and
+  stops dictation; finalized text is typed into the focused control with
+  `SendInput` Unicode events, without touching the clipboard.
+- **73 languages, verified models.** The language manager covers all 38 TinyASR
+  language packs plus Silero VAD. Downloads use a pinned TinyASR revision and
+  are checked against pinned SHA-256 digests before installation.
+- **One shortcut, clear status.** A GNOME Shell capsule on Linux and a
+  non-focusable QML overlay on Windows show listening, processing, success and
+  error states.
+- **Accessible settings.** The QML settings window provides light/dark glass
+  themes with an audited WCAG AA contrast palette, shortcut and endpoint
+  settings, and a language/model manager.
 
-Releases are built automatically by GitHub Actions on version tags (`v*`):
-the tag must match `__version__` in `src/voxpop/__init__.py`, the full CI
-suite (unit tests on Ubuntu and Windows, lint, CodeQL, both package builds)
-must pass, then the Linux bundle, Windows installer and `SHA256SUMS.txt` are
-published together. See [`CHANGELOG.md`](CHANGELOG.md) for release history.
+## Quick start
 
-### Upgrading from an older install
-
-- **Old flat VoxPop layout (`~/.local/share/voxpop/app.py`):** the Linux
-  installer now stops the legacy daemon, removes the old flat `.py` files and
-  replaces the `~/.local/bin/voxpop` symlink with the new wrapper. Existing
-  `~/.config/voxpop` settings are preserved.
-- **Legacy VoiceType install:** config and models under `~/.config/voicetype`
-  and `~/.local/share/voicetype` are migrated automatically on Linux.
-- **Windows:** install the new `VoxPop-Setup-x64.exe` over the previous version
-  (per-user install, no admin required); settings in `%APPDATA%\VoxPop` are
-  kept.
-
-## Install from source (Linux)
-
-Requirements for the local backend:
-
-- a built TinyASR source tree at `~/tinyasr` (`target/release/libtinyasr.a` and
-  `include/tinyasr.h`, built with `cargo build --release --features c-api`)
-- optional TinyASR model `.gz` files in `~/tinyasr/models`; missing default
-  packs (`fa`, `en-es-it-pt`, `tr-az`, `silero_vad`) are downloaded and
-  verified during install
+### Linux (Ubuntu GNOME Wayland, x86_64)
 
 ```bash
-./packaging/linux/install.sh              # add --no-autostart to skip login autostart
-./packaging/linux/uninstall.sh [--purge]  # --purge also removes config + system uinput rules
+curl -LO https://github.com/alimirash/VoxPop/releases/latest/download/voxpop-linux-x86_64.tar.gz
+tar xzf voxpop-linux-x86_64.tar.gz
+cd voxpop
+./setup.sh
 ```
 
-Override locations with `TINYASR_SRC=/path/to/tinyasr` and/or
-`TINYASR_MODELS_SRC=/path/to/models`.
-
-To move everything (sources, bridge, extension, docs, models) to another
-Ubuntu GNOME machine:
-
-```bash
-./packaging/linux/pack.sh                 # creates voxpop-bundle.tar.gz
-# or: VOXPOP_BUNDLE_OUT=dist/voxpop-linux-x86_64.tar.gz ./packaging/linux/pack.sh
-```
-
-Then extract it there and run `./voxpop/setup.sh`. A Persian guide is in
-[`docs/GUIDE.fa.md`](docs/GUIDE.fa.md).
-
-The installer uses `sudo` for apt packages and one udev rule for the synthetic
-paste fallback. It deploys the app to `~/.local/share/voxpop`, builds the
-TinyASR C bridge, ensures the default models are installed, installs the
-`voxpop` IBus engine, and installs the `VoxPop Overlay` GNOME Shell extension.
-
-**First install / upgrade:** log out and back in once after installing. GNOME
-Shell and IBus pick up the new extension metadata, IBus component, and
-`/dev/uinput` permissions at login. After logging in, make sure **VoxPop
-Overlay** is enabled in Extension Manager if it is not already.
+`setup.sh` installs system packages with `sudo`, builds or installs the TinyASR
+bridge, installs the `voxpop` IBus engine and the **VoxPop Overlay** GNOME Shell
+extension, and downloads any missing default model packs. **Log out and back
+in once** after installing, then press `Ctrl+Q` in any text field. If the
+capsule is not shown after logging in, enable the extension:
 
 ```bash
 gnome-extensions enable voxpop-position@local
 ```
 
-## Install from source (Windows)
+### Windows (10/11, x64)
 
-Prerequisites: Python 3.11+, Rust, Visual Studio Build Tools (MSVC), and the
-TinyASR source tree built with `cargo build --release --features c-api`
-(`target\release\tinyasr.lib`).
+Download and run
+[`VoxPop-Setup-x64.exe`](https://github.com/alimirash/VoxPop/releases/latest/download/VoxPop-Setup-x64.exe).
+The installer is per-user and does not require administrator privileges. Launch
+**VoxPop** from the Start Menu, then press `Ctrl+Q` in any text field.
+
+## Screenshots
+
+The settings window and overlay use a glass style in light and dark themes. The
+complete set, including error states, is in [`docs/UI.md`](docs/UI.md) and
+[`docs/screenshots/`](docs/screenshots/).
+
+| Settings — light | Settings — dark |
+| --- | --- |
+| ![Settings general, light theme](docs/screenshots/settings-general-light.png) | ![Settings general, dark theme](docs/screenshots/settings-general-dark.png) |
+| ![Language and model manager, light theme](docs/screenshots/settings-languages-light.png) | ![Language and model manager, dark theme](docs/screenshots/settings-languages-dark.png) |
+
+| Recording overlay (light) | Recording overlay (dark) |
+| --- | --- |
+| ![Recording overlay, light theme](docs/screenshots/overlay-recording-light.png) | ![Recording overlay, dark theme](docs/screenshots/overlay-recording-dark.png) |
+
+## Installation
+
+### Supported platforms
+
+| Platform | Architecture | Notes |
+| --- | --- | --- |
+| Ubuntu GNOME on Wayland | x86_64 | GNOME Shell 46–51; the Linux installer uses `apt`, `sudo`, IBus, `wl-clipboard`, `ydotool`, and a udev rule for `/dev/uinput` |
+| Windows 10/11 | x64 | Per-user Inno Setup installer; global shortcut, overlay, and Unicode insertion use Win32 APIs |
+
+### Verify a release download
+
+Release artifacts are published with a `SHA256SUMS.txt` file:
+
+```bash
+curl -LO https://github.com/alimirash/VoxPop/releases/latest/download/SHA256SUMS.txt
+curl -LO https://github.com/alimirash/VoxPop/releases/latest/download/voxpop-linux-x86_64.tar.gz
+sha256sum --ignore-missing -c SHA256SUMS.txt
+```
+
+On Windows, compare `Get-FileHash .\VoxPop-Setup-x64.exe -Algorithm SHA256`
+with the matching line in `SHA256SUMS.txt`. Release binaries are not currently
+code-signed.
+
+### What the Linux bundle installs
+
+The Linux bundle contains the source tree, GNOME Shell extension, IBus engine,
+a prebuilt TinyASR bridge, and any model archives available at build time.
+`setup.sh` runs `packaging/linux/install.sh`, which:
+
+- installs the required apt packages (`python3-venv`, PySide6, `sounddevice`,
+  IBus, `wl-clipboard`, `ydotool`, build tools, and graphics libraries);
+- installs the app under `~/.local/share/voxpop` and the `voxpop` wrapper in
+  `~/.local/bin`;
+- installs the IBus component and GNOME Shell extension
+  `voxpop-position@local`;
+- adds a udev rule and user-level `voxpop-ydotoold.service` for the synthetic
+  paste fallback;
+- downloads missing default packs (`fa.tzf`, `en-es-it-pt.tzf`, `tr-az.tzf`,
+  and `silero_vad.onnx`) from the pinned TinyASR revision, verifying SHA-256.
+
+Pass `--no-autostart` to skip the login autostart entry:
+
+```bash
+./setup.sh --no-autostart
+```
+
+To uninstall, run the uninstaller from the extracted bundle or a source
+checkout. It removes the app, models, cache, extension, IBus component, desktop
+entries, shortcut, and services; `--purge` also deletes `~/.config/voxpop` and
+the system uinput rule files:
+
+```bash
+./packaging/linux/uninstall.sh          # keep settings
+./packaging/linux/uninstall.sh --purge  # also remove settings and system rules
+```
+
+### Build from source (Linux)
+
+Requirements:
+
+- Ubuntu GNOME on Wayland (x86_64) with `sudo` access for package and udev
+  installation;
+- Python 3.11+ and a C compiler (installed by the script);
+- a TinyASR source checkout built with
+  `cargo build --release --features c-api` at the revision pinned in
+  [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (`TINYASR_COMMIT`);
+  the build must provide `target/release/libtinyasr.a` and `include/tinyasr.h`;
+- optional model `.gz` archives in `~/tinyasr/models`.
+
+```bash
+./packaging/linux/install.sh
+# or: TINYASR_SRC=/path/to/tinyasr ./packaging/linux/install.sh
+```
+
+The installer looks for TinyASR at `TINYASR_SRC` (default `~/tinyasr`) and
+models at `TINYASR_MODELS_SRC` (default `$TINYASR_SRC/models`). Pass
+`--no-autostart` to skip login autostart.
+
+To create a portable bundle for another Ubuntu GNOME machine:
+
+```bash
+./packaging/linux/pack.sh
+# creates ./voxpop-bundle.tar.gz
+VOXPOP_BUNDLE_OUT=dist/voxpop-linux-x86_64.tar.gz ./packaging/linux/pack.sh
+```
+
+The destination machine can extract the archive and run `./voxpop/setup.sh`.
+The prebuilt bridge depends on glibc; if the destination has an incompatible
+libc, build TinyASR there and set `TINYASR_SRC` when running `install.sh`. A
+Persian walkthrough is available in [`docs/GUIDE.fa.md`](docs/GUIDE.fa.md).
+
+### Build from source (Windows)
+
+Prerequisites: Python 3.11+, Rust, Visual Studio Build Tools with the MSVC x64
+toolchain, and a TinyASR checkout built with
+`cargo build --release --features c-api` (producing
+`target\release\tinyasr.lib`).
 
 ```powershell
 py -m pip install "PySide6-Essentials==6.11.2" numpy sounddevice
@@ -110,7 +194,14 @@ pwsh packaging\windows\build-bridge.ps1 -TinyAsrSrc "$env:USERPROFILE\tinyasr"
 py -m voxpop.cli settings
 ```
 
-Build the installer yourself with PyInstaller and Inno Setup:
+After the settings window opens, download at least one language pack and the
+VAD model under **Language & Models**. The default dictation language is
+Persian (`fa`), which needs `fa.tzf` plus `silero_vad.onnx`.
+
+To build the installer, install PyInstaller and run Inno Setup from a checkout
+with the bridge at `native\tinyasr_bridge.exe`. The installer packages
+`dist\models\*` when that directory exists; otherwise model packs can be
+downloaded in Settings after installation.
 
 ```powershell
 py -m pip install pyinstaller
@@ -119,11 +210,217 @@ $version = py -c "import sys; sys.path.insert(0, 'src'); import voxpop; print(vo
 ISCC.exe "/DMyAppVersion=$version" packaging\windows\voxpop.iss
 ```
 
+### Upgrading from an older install
+
+- **Old flat VoxPop layout (`~/.local/share/voxpop/app.py`):** the Linux
+  installer stops the legacy daemon, removes the old flat `.py` files, and
+  replaces the legacy `~/.local/bin/voxpop` symlink with the new wrapper.
+  Existing `~/.config/voxpop` settings are preserved.
+- **Legacy VoiceType install:** config and models under `~/.config/voicetype`
+  and `~/.local/share/voicetype` are migrated automatically on Linux.
+- **Windows:** install the new `VoxPop-Setup-x64.exe` over the previous version;
+  settings in `%APPDATA%\VoxPop` are kept.
+- **Version notes:** see [`CHANGELOG.md`](CHANGELOG.md) before upgrading.
+
+## Usage
+
+1. Click into any text field (editor, browser, chat app, terminal with IBus
+   support, and so on).
+2. Press `Ctrl+Q` (or your configured shortcut). The recording indicator
+   appears and VoxPop starts listening.
+3. Speak. On Linux with a working IBus engine, tentative words appear
+   underlined and finalized words are committed as you go. On Windows, and on
+   the cloud backend, finalized text is inserted when you stop.
+4. Press the shortcut again to finish. VoxPop commits or inserts the remaining
+   text, restores the previous Linux IBus engine, and hides the overlay.
+
+The indicator shows listening, starting, transcribing, pasting, success, or
+error states. On Linux without live IBus typing, it can show **Paste on stop**.
+
+### Language and models
+
+The default language is Persian (`fa`). Choose any installed language in
+`voxpop settings` → **Language & Models**, or set `VOXPOP_LANGUAGE=en` in the
+env file. Missing packs are downloaded from the official
+`TelegramMessenger/TinyASR` repository at a pinned revision and verified with
+SHA-256. TinyASR recognizes one language per session; a new language takes
+effect on the next session.
+
+Model packs and the Silero VAD model are stored in the models directory (see
+[Configuration](#configuration)). Removing a language pack deletes only its
+`.tzf` file; the VAD model is kept.
+
+### Errors, recordings, and logs
+
+Errors appear in the overlay for a few seconds. The last recording is kept at
+`~/.cache/voxpop/last.wav` on Linux or
+`%LOCALAPPDATA%\VoxPop\cache\last.wav` on Windows. Logs are written to
+`~/.cache/voxpop/voxpop.log` and `~/.cache/voxpop/ime.log` on Linux, and
+`%LOCALAPPDATA%\VoxPop\cache\voxpop.log` on Windows.
+
+## Configuration
+
+Open settings with `voxpop settings` on Linux, `VoxPop.exe settings` on
+Windows, or the **VoxPop** launcher. The settings window manages the global
+shortcut, the optional cloud transcription URL, dictation language, model
+downloads, and the light/dark appearance.
+
+### Files and paths
+
+| Purpose | Linux | Windows |
+| --- | --- | --- |
+| Settings | `~/.config/voxpop/config.json` | `%APPDATA%\VoxPop\config.json` |
+| Env file | `~/.config/voxpop/env` | `%APPDATA%\VoxPop\env` |
+| Models | `~/.local/share/voxpop/models` after install; `<repo>/models` from source | `%LOCALAPPDATA%\Programs\VoxPop\models` after install; `<repo>\models` from source |
+| Cache / logs | `~/.cache/voxpop/{voxpop.log,ime.log,last.wav}` | `%LOCALAPPDATA%\VoxPop\cache\{voxpop.log,last.wav}` |
+| Local control | `$XDG_RUNTIME_DIR/voxpop.sock` (falls back to `/tmp`) | `%LOCALAPPDATA%\VoxPop\control.json` (loopback TCP with token) |
+
+`config.json` keys (also editable in Settings):
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `shortcut` | `Ctrl+Q` | Global dictation shortcut (GNOME custom keybinding on Linux; `RegisterHotKey` on Windows) |
+| `api_url` | `http://localhost:9000/v1/audio/transcriptions` | Transcription endpoint used only when the cloud backend is enabled |
+| `theme` | `light` | Settings/overlay appearance: `light` or `dark` |
+
+### Environment variables
+
+The env file uses simple `KEY=value` lines. Process environment variables take
+precedence over values in the env file. **Only the four keys marked "env file
+or process env" are read from the env file**; the remaining keys are read from
+the process environment before the daemon starts.
+
+Use [`.env.example`](.env.example) as a template for `~/.config/voxpop/env`
+or `%APPDATA%\VoxPop\env`, and keep the file owner-only on Linux:
+
+```bash
+mkdir -p ~/.config/voxpop
+install -m 600 .env.example ~/.config/voxpop/env
+```
+
+| Variable | Read from | Default | Purpose |
+| --- | --- | --- | --- |
+| `VOXPOP_BACKEND` | env file or process env | `tinyasr` | `tinyasr` for local dictation, or `openai` for an OpenAI-compatible cloud endpoint (aliases `cloud`, `whisper`, `api` are accepted) |
+| `VOXPOP_LANGUAGE` | env file or process env | `fa` for TinyASR; unset for cloud | Dictation language code; one language per TinyASR session; sent to the cloud backend only when set |
+| `VOXPOP_API_KEY` | env file or process env | unset | Bearer token for the optional cloud backend; read only in cloud mode |
+| `VOXPOP_MODEL` | env file or process env | `whisper-1`; OpenRouter defaults to `openai/whisper-large-v3-turbo` | Model name sent to the cloud endpoint |
+| `VOXPOP_PASTE` | process env only | `shift+insert` | Linux fallback paste key sequence; supported keys are `ctrl`, `shift`, `alt`, `insert`, and `v` |
+| `VOXPOP_TINYASR_MODELS` | process env only | install models directory | Override the local TinyASR models directory |
+| `VOXPOP_APP_DIR` | process env only | repository/install root | Override the app root used to locate `native/` and `models/` |
+| `VOXPOP_BRIDGE` | process env only | `<app dir>/native/tinyasr_bridge[.exe]` | Explicit TinyASR bridge executable path |
+| `VOXPOP_BIN` | process env only | `~/.local/bin/voxpop` | Launcher path written into the GNOME custom keybinding |
+| `VOXPOP_RUNTIME_DIR` | process env only | `%LOCALAPPDATA%\VoxPop` | Windows: directory for `control.json` (also used by tests) |
+
+Process-environment-only values such as `VOXPOP_PASTE` and `VOXPOP_TINYASR_MODELS` are not
+read from the env file. For a running installed daemon, quit it, export the
+variable in the environment that launches the daemon, and start it again.
+
+### Optional cloud backend
+
+Any endpoint that accepts OpenAI-compatible audio transcription requests works.
+VoxPop sends multipart form data (`file`, `model`, `response_format`, plus
+`language` when set) by default. When the configured URL contains `openrouter.ai`, it automatically
+uses OpenRouter's JSON/base64 `input_audio` format and the default model
+`openai/whisper-large-v3-turbo`.
+
+1. In Settings → **General**, set the endpoint URL.
+2. Put the backend and credentials in the env file, for example:
+
+```bash
+# ~/.config/voxpop/env
+VOXPOP_BACKEND=openai
+VOXPOP_API_KEY=sk-or-...
+VOXPOP_MODEL=openai/whisper-large-v3-turbo
+```
+
+Omit `VOXPOP_API_KEY` for a local or no-auth endpoint. For a generic
+OpenAI-compatible server, set `VOXPOP_MODEL` to the server's model name
+(default `whisper-1`). Env-file lines do not support inline comments; keep
+comments on their own lines. The cloud backend inserts finalized text on stop
+(paste-on-stop) and does not provide Linux live preedit. Cloud requests send
+audio to the configured endpoint; do not dictate secrets to endpoints you do
+not trust. Local TinyASR mode never calls this endpoint or reads
+`VOXPOP_API_KEY`.
+
+### Command-line interface
+
+On Linux, `voxpop` is installed in `~/.local/bin`; on Windows, the frozen app
+accepts the same commands as `VoxPop.exe <command>` (or
+`py -m voxpop.cli <command>` from a source checkout with `PYTHONPATH=src`).
+
+| Command | Behavior |
+| --- | --- |
+| `voxpop` or `voxpop toggle` | Start or finish dictation |
+| `voxpop settings` | Open the settings window, starting the daemon if needed |
+| `voxpop start` | Start the daemon if it is not already running |
+| `voxpop quit` | Ask the running daemon to quit |
+| `voxpop ping` | Send a health check to the daemon (starts it if absent) |
+
+Commands are delivered over a local Unix socket on Linux or a token-authenticated
+loopback TCP socket on Windows. The CLI itself is stdlib-only and starts the
+daemon detached when no instance is running.
+
+## Architecture
+
+VoxPop has one shared Python core and thin platform adapters. A long-lived
+daemon owns the Qt event loop, records 16 kHz mono audio, and talks to a native
+TinyASR bridge. The bridge returns finalized and tentative words; the controller
+assembles the transcript and chooses live IBus typing (Linux) or insertion on
+stop (Windows and cloud).
+
+```mermaid
+flowchart LR
+    accTitle: VoxPop dictation data flow
+    accDescr: A shortcut sends a command to the daemon, which records audio and routes it to local TinyASR or the optional cloud endpoint before inserting text into the focused app.
+
+    shortcut([⌨️ Global shortcut]) --> cli[⚙️ voxpop CLI]
+    cli -->|Unix socket / loopback TCP| daemon[🖥️ Daemon and controller]
+    daemon --> recorder[🎙️ Recorder]
+    recorder --> backend{⚙️ VOXPOP_BACKEND}
+    backend -->|tinyasr| bridge[🧠 TinyASR C bridge]
+    backend -->|openai| cloud[☁️ Cloud transcription API]
+    bridge --> transcript[📝 Transcript state]
+    transcript --> insert[📋 IBus / clipboard / SendInput]
+    cloud --> insert
+    daemon -.-> overlay[🪟 GNOME capsule / QML overlay]
+```
+
+| Piece | Linux | Windows |
+| --- | --- | --- |
+| Global shortcut | GNOME custom keybinding running `voxpop toggle` | `RegisterHotKey` on a daemon thread |
+| Daemon control | Unix socket via `voxpop` CLI | Loopback TCP + token in `control.json` |
+| Recording | `sounddevice`, 16 kHz mono | `sounddevice`, 16 kHz mono |
+| Local transcription | Long-lived C bridge linked to `libtinyasr.a` | Same C bridge built with MSVC |
+| Live typing | IBus engine (preedit + commit) | Final words via `SendInput` Unicode |
+| Recording indicator | GNOME Shell extension capsule | Non-focusable QML overlay |
+| Fallback insertion | `wl-copy` + `ydotool` | `SendInput` (clipboard untouched) |
+| Settings / overlay UI | QML (Qt Quick) glass windows | QML (Qt Quick) glass windows |
+
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the package layout,
+protocols, state machine, threading rules, and platform adapter contracts.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| No speech output | Make sure the microphone is not muted (`wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0` on Linux), check the logs, and confirm a language pack and `silero_vad.onnx` are installed |
+| Overlay capsule never appears (Linux) | Run `gnome-extensions enable voxpop-position@local`, then log out/in; extension code and CSS load at login. Confirm GNOME Shell 46–51 is in use |
+| Live typing does not work (Linux) | Check that IBus is running and the `voxpop` engine is listed with `ibus list-engine`; apps without usable IBus fall back to paste on stop |
+| Paste fallback fails (Linux) | Check `systemctl --user status voxpop-ydotoold`, `/dev/uinput` access, and that `wl-clipboard` and `ydotool` are installed |
+| Shortcut conflicts with an app | Change the shortcut in Settings (for example `Super+Space`); `Ctrl+Q` is “Quit” in many Linux apps. On Windows, a conflicting registration is logged |
+| Model download fails or is rejected | Check network access to `huggingface.co`; a SHA-256 mismatch aborts installation. Retry from **Language & Models** |
+| No text inserted on Windows | Confirm the target app is not blocking synthetic input, try a normal non-elevated window, and check `%LOCALAPPDATA%\VoxPop\cache\voxpop.log` |
+| “No speech detected” | The recording lasted at least 0.4 s but produced no text, usually because the microphone was muted or captured only silence; speak after the listening state appears. Recordings shorter than 0.4 s end silently |
+
+Logs and recordings are in the locations listed under [Files and
+paths](#files-and-paths). Remove API keys and personal dictated text before
+sharing logs in an issue.
+
 ## Development
 
-Requirements: Python 3.11+, `PySide6-Essentials`, `numpy` and `sounddevice`.
-The test suite uses stdlib `unittest` and headless Qt, so no display,
-microphone or TinyASR library is needed.
+Requirements: Python 3.11+, `PySide6-Essentials`, `numpy`, and `sounddevice`.
+The test suite uses stdlib `unittest` and headless Qt, so it needs no display,
+microphone, or TinyASR library.
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
@@ -133,128 +430,24 @@ make lint     # ruff, compileall, shell syntax + shellcheck
 make check    # both
 ```
 
-To regenerate the UI screenshots in `docs/screenshots/`, run
-`make screenshots`. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for guidelines and
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the module layout. Security
-issues should follow [`SECURITY.md`](SECURITY.md). VoxPop is released under the
-[MIT License](LICENSE).
+To regenerate the UI screenshots, run `make screenshots`. See
+[`CONTRIBUTING.md`](CONTRIBUTING.md) for development setup, conventions,
+branching, commits, and review expectations. Security issues should follow
+[`SECURITY.md`](SECURITY.md); community expectations are in
+[`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
 
-## Using it
+## Documentation
 
-1. Click into any text field (editor, browser, chat app, terminal with IBus
-   support, etc.).
-2. Press `Ctrl+Q`. A small non-focusable pill/capsule appears at the bottom
-   center and starts listening.
-3. Speak. On Linux with IBus, tentative words appear underlined (preedit) and
-   finalized words are committed and never rewritten. On Windows, final text is
-   typed with `SendInput` when you stop.
-4. Press `Ctrl+Q` again to finish. Remaining words are committed/inserted, the
-   previous Linux IBus engine is restored, and the overlay hides.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — packages, data flow, bridge
+  protocol, state machine, threading, runtime paths, and release pipeline.
+- [`docs/UI.md`](docs/UI.md) — screenshots, glass design, contrast audit, and
+  the language/model manager.
+- [`docs/GUIDE.fa.md`](docs/GUIDE.fa.md) — Persian user guide.
+- [`CHANGELOG.md`](CHANGELOG.md) — release history (Keep a Changelog format).
+- [`CONTRIBUTING.md`](CONTRIBUTING.md), [`SECURITY.md`](SECURITY.md), and
+  [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) — contribution, security, and
+  community policies.
 
-- **Language:** defaults to Persian (`fa`). Choose among 38 TinyASR language
-  packs (73 languages, including English, Spanish, German, Turkish, Arabic,
-  Chinese and more) in `voxpop settings` → **Language & Models**, or set
-  `VOXPOP_LANGUAGE=en` in the env file. Missing packs are downloaded from the
-  official `TelegramMessenger/TinyASR` repository at a pinned revision with
-  SHA-256 verification. The language is read at the start of the next dictation
-  session; TinyASR recognizes one language per session.
-- **Linux apps without usable IBus support** (or if focus is lost mid-session):
-  VoxPop keeps recording, then pastes the remaining final text on stop using
-  the clipboard + `ydotool` path. The overlay shows “Paste on stop”.
-- **Errors** are shown in the overlay for a few seconds. The last recording is
-  kept at `~/.cache/voxpop/last.wav` (Linux) or
-  `%LOCALAPPDATA%\VoxPop\cache\last.wav` (Windows).
-- **Logs:** `~/.cache/voxpop/voxpop.log` and `~/.cache/voxpop/ime.log`
-  (Linux); `%LOCALAPPDATA%\VoxPop\cache\voxpop.log` (Windows).
-- **If dictation produces nothing:** make sure the microphone is not muted, and
-  check the logs above. A muted microphone records pure digital silence, which
-  TinyASR correctly transcribes as nothing.
+## License
 
-## Screenshots and UI
-
-The QML settings window and recording overlay use a macOS-like glass style in
-light and dark themes. Every window is captured in both themes under
-[`docs/screenshots/`](docs/screenshots/) and documented with the contrast audit
-in [`docs/UI.md`](docs/UI.md).
-
-| Settings (light) | Settings (dark) |
-| --- | --- |
-| ![Settings light](docs/screenshots/settings-general-light.png) | ![Settings dark](docs/screenshots/settings-general-dark.png) |
-| ![Language manager light](docs/screenshots/settings-languages-light.png) | ![Language manager dark](docs/screenshots/settings-languages-dark.png) |
-
-![Recording overlay](docs/screenshots/overlay-recording-light.png)
-
-## Configuration
-
-Open settings with `voxpop settings` (Linux), `VoxPop.exe settings` (Windows),
-or launch “VoxPop” from the app grid / Start Menu. The QML settings window has
-a macOS-like light/dark glass appearance and manages:
-
-- **Dictation language** and installed TinyASR models.
-- **Language packs** downloaded from the official TinyASR repository at a
-  pinned revision with SHA-256 verification, with progress and remove.
-- **Transcription API URL** for the optional cloud backend.
-- **Global shortcut** (`Ctrl+Q` by default; GNOME keybinding on Linux,
-  `RegisterHotKey` on Windows).
-
-Other config lives in `~/.config/voxpop/config.json` (Linux) or
-`%APPDATA%\VoxPop\config.json` (Windows). Optional environment settings live in
-`~/.config/voxpop/env` or `%APPDATA%\VoxPop\env` (`KEY=value` lines, read on
-every request/session; real environment variables also work). VoxPop never
-prints this file and only changes its `VOXPOP_LANGUAGE` line when you save a
-language.
-
-| Key | Meaning |
-| --- | --- |
-| `VOXPOP_BACKEND` | `tinyasr` (default, local dictation) or `openai` (cloud/OpenAI-compatible paste-on-stop backend) |
-| `VOXPOP_LANGUAGE` | Language for dictation (default `fa`; e.g. `en`); also edited in Settings |
-| `VOXPOP_API_KEY` | Bearer token for the optional cloud backend |
-| `VOXPOP_MODEL` | Cloud model (default `whisper-1`, or `openai/whisper-large-v3-turbo` for OpenRouter) |
-| `VOXPOP_PASTE` | Linux fallback paste key sequence (default `shift+insert`; alternatives `ctrl+v`, `ctrl+shift+v`) |
-| `VOXPOP_TINYASR_MODELS` | Override the local TinyASR models directory |
-
-### Optional cloud backend
-
-Any OpenAI-compatible endpoint (`POST multipart: file, model, response_format`)
-works. Default URL is `http://localhost:9000/v1/audio/transcriptions`.
-
-Set `VOXPOP_BACKEND=openai` in the env file to use it. **OpenRouter:** set the
-settings URL to `https://openrouter.ai/api/v1/audio/transcriptions`
-(JSON/base64 format is auto-detected), put `VOXPOP_API_KEY=sk-or-...` in the env
-file, and leave `VOXPOP_MODEL` at `openai/whisper-large-v3-turbo`.
-
-## How it works
-
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the module layout, data
-flow, and platform adapter contracts.
-
-| Piece | Linux | Windows |
-| --- | --- | --- |
-| Global shortcut | GNOME custom keybinding running `voxpop toggle` | `RegisterHotKey` on a daemon thread |
-| Daemon control | Unix socket via `voxpop` CLI | Loopback TCP + token in `control.json` |
-| Recording | `sounddevice`, 16 kHz mono | `sounddevice`, 16 kHz mono |
-| Local transcription | Long-lived C bridge linked to `libtinyasr.a` | Same C bridge built with MSVC |
-| Live typing | IBus engine (preedit + commit) | Final words only via `SendInput` Unicode |
-| Recording indicator | GNOME Shell extension capsule | Non-focusable QML overlay with Acrylic/Mica |
-| Fallback insertion | `wl-copy` + `ydotool` | `SendInput` (clipboard untouched) |
-| Settings / overlay UI | QML (Qt Quick) glass windows | QML (Qt Quick) glass windows |
-
-## Platform limitations
-
-- **Linux — Ctrl+Q is “Quit” in many apps.** The GNOME custom shortcut
-  overrides it system-wide while VoxPop is installed. Change it in
-  `voxpop settings` (e.g. `Super+Space`) if that bothers you.
-- **Linux — GNOME Shell extension needed for the indicator.** Without it the
-  capsule is not drawn. After the first install, log out/in once and enable
-  **VoxPop Overlay** if needed.
-- **Linux — IBus required for live typing.** Native IBus-aware apps get live
-  preedit/commit. Terminals and other apps that ignore IBus preedit fall back to
-  paste-on-stop. Synthetic input needs `/dev/uinput` (installed via a udev
-  `uaccess` rule and user-level `ydotoold` service).
-- **Windows — final-word insertion only.** There is no IBus live preedit on
-  Windows; the completed text is typed into the focused control on stop with
-  `SendInput` Unicode events. The overlay never takes focus.
-- **No cloud requests in TinyASR mode.** The API key in the env file is only
-  read when `VOXPOP_BACKEND=openai`.
-- **One language per session.** Set the language before starting dictation;
-  models are loaded on demand on the first session and reused afterward.
+VoxPop is released under the [MIT License](LICENSE).

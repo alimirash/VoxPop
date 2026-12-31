@@ -3,10 +3,11 @@
 The settings window and recording overlay are QML (Qt Quick) windows rendered by
 `PySide6-Essentials`. They use a simulated glass style: a rounded translucent
 shell, layered ambient colour glows, a 1px light top edge and a soft drop
-shadow. On Windows 11 the window itself can use the system backdrop
-(`DWMWA_SYSTEMBACKDROP_TYPE` Mica/Acrylic) behind the same translucent layers.
-Every text and background colour comes from the explicit `LIGHT`/`DARK` token
-tables in `src/voxpop/ui/theme.py`; no QML file hard-codes a colour.
+shadow. On Windows 11 the **settings window** can additionally request the
+system backdrop (`DWMWA_SYSTEMBACKDROP_TYPE` Mica/Acrylic) behind the same
+translucent layers; the recording overlay remains a non-focusable layered QML
+window. Every text and background colour comes from the explicit `LIGHT`/`DARK`
+token tables in `src/voxpop/ui/theme.py`; QML files do not hard-code colours.
 
 ## Screenshots
 
@@ -37,8 +38,9 @@ shadow are visible.
 Regenerate them with:
 
 ```bash
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src \
 QT_QPA_PLATFORM=offscreen QSG_RHI_BACKEND=software \
-  PYTHONPATH=src python tools/capture_screenshots.py
+python tools/capture_screenshots.py
 ```
 
 ## Contrast audit
@@ -50,12 +52,12 @@ badge`, or `overlay background` for the capsule) before measuring, so the
 reported ratio matches what the eye sees. `tests/test_theme.py` enforces AA
 (>= 4.5:1) for every pair in both themes.
 
-| Theme | Pairs checked | Lowest ratio | Result |
+| Theme | Pairs checked | Lowest ratio | Pair |
 | --- | --- | --- | --- |
-| Light | 35 | 4.59:1 (success text on soft success background) | All pass AA |
-| Dark | 35 | 4.93:1 (overlay accent text on overlay) | All pass AA |
+| Light | 35 | 4.59:1 | success status on soft panel |
+| Dark | 35 | 4.93:1 | overlay accent badge text |
 
-Run the report yourself:
+All pairs pass AA in both themes. Run the report yourself:
 
 ```bash
 PYTHONPATH=src python -c "from voxpop.ui import theme; \

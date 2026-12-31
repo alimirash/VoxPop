@@ -12,13 +12,22 @@
 
 ## How was this tested?
 
-<!-- Commands run, platforms tested, and any manual checks. -->
-
-## Checklist
+<!-- Include commands run and any manual checks (shortcut, language, backend, installer, etc.). -->
 
 - [ ] `make test` passes locally.
 - [ ] `make lint` passes locally (or `ruff check .` and shell syntax checks).
-- [ ] Tests added/updated for behaviour changes.
-- [ ] `README.md` and `CHANGELOG.md` updated for user-visible changes.
-- [ ] No secrets, API keys, env files or personal audio/text are included.
-- [ ] Platform-specific changes were verified on that platform or are clearly noted as unverified.
+- [ ] Verified on Linux (Ubuntu GNOME Wayland).
+- [ ] Verified on Windows 10/11.
+- [ ] Not applicable to this change / platform not available (explain below).
+
+### Platforms and notes
+
+<!-- Mention the desktop/session or Windows version, backend used, and anything not verified. -->
+
+## Checklist
+
+- [ ] Tests added or updated for behaviour changes.
+- [ ] User-facing documentation updated (`README.md`, `docs/`, `CHANGELOG.md`).
+- [ ] No secrets, API keys, env files, personal audio, or personal dictated text are included.
+- [ ] Platform-specific changes are verified or clearly noted as unverified.
+- [ ] Change is focused and does not include unrelated refactoring.
