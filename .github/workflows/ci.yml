@@ -55,9 +55,12 @@ jobs:
           python -m unittest discover -s tests -v 2>&1 | tee unittest.log
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
-            while IFS= read -r line; do
-              echo "::error::$line"
-            done < <(grep -E '^(FAIL|ERROR):|^AssertionError|Error:' unittest.log | head -20)
+            {
+              echo "### Unit test failure (${{ matrix.os }}, Python ${{ matrix.python }})"
+              echo '```'
+              tail -120 unittest.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
           exit "$status"
 
