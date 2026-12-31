@@ -8,7 +8,8 @@ from unittest import mock
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.setdefault("QSG_RHI_BACKEND", "software")
 
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QGuiApplication, QWindow
 
 from voxpop.core import config, models, packs
 from voxpop.ui import backend as be, qml_app
@@ -96,6 +97,34 @@ class QmlUiTests(unittest.TestCase):
         self.assertEqual(config.load()["theme"], "dark")
         self.assertEqual(window.property("t")["name"], "dark")
 
+    def test_settings_window_close_minimize_and_maximize(self):
+        window = self._load_settings()
+        window.show()
+        self.app.processEvents()
+        self.assertTrue(window.isVisible())
+        flags = window.flags()
+        self.assertTrue(flags & Qt.WindowType.FramelessWindowHint)
+        self.assertTrue(flags & Qt.WindowType.WindowMinimizeButtonHint)
+        self.assertTrue(flags & Qt.WindowType.WindowMaximizeButtonHint)
+        self.assertTrue(flags & Qt.WindowType.WindowCloseButtonHint)
+
+        self.backend.minimizeWindow()
+        self.app.processEvents()
+        self.assertEqual(window.visibility(), QWindow.Visibility.Minimized)
+
+        window.showNormal()
+        self.app.processEvents()
+        self.backend.toggleMaximizeWindow()
+        self.app.processEvents()
+        self.assertEqual(window.visibility(), QWindow.Visibility.Maximized)
+        self.backend.toggleMaximizeWindow()
+        self.app.processEvents()
+        self.assertEqual(window.visibility(), QWindow.Visibility.Windowed)
+
+        self.backend.closeWindow()
+        self.app.processEvents()
+        self.assertFalse(window.isVisible())
+
     def test_settings_rejects_bad_url_and_bad_shortcut(self):
         self._load_settings()
         self.assertFalse(self.backend.saveSettings("ftp://nope", "Ctrl+Q"))
@@ -171,6 +200,7 @@ class QmlUiTests(unittest.TestCase):
             self.assertNotIn("Qt.rgba", text, name)
         settings = (QML_DIR / "Settings.qml").read_text(encoding="utf-8")
         self.assertIn("Qt.FramelessWindowHint", settings)
+        self.assertIn("appBackend.toggleMaximizeWindow()", settings)
         overlay = (QML_DIR / "Overlay.qml").read_text(encoding="utf-8")
         self.assertIn("Qt.WindowDoesNotAcceptFocus", overlay)
         self.assertIn("Qt.WindowTransparentForInput", overlay)

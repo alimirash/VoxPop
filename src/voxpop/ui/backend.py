@@ -385,6 +385,17 @@ class SettingsBackend(QObject):
         if self._window is not None:
             self._window.showMinimized()
 
+    @Slot()
+    def toggleMaximizeWindow(self) -> None:
+        if self._window is None:
+            return
+        from PySide6.QtGui import QWindow
+
+        if self._window.visibility() == QWindow.Visibility.Maximized:
+            self._window.showNormal()
+        else:
+            self._window.showMaximized()
+
 
 class OverlayBackend(QObject):
     """State behind Overlay.qml (used by the Windows overlay and previews)."""

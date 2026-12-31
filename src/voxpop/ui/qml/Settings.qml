@@ -13,6 +13,8 @@ Window {
     title: "VoxPop Settings"
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
+           | Qt.WindowMinimizeButtonHint | Qt.WindowMaximizeButtonHint
+           | Qt.WindowCloseButtonHint
 
     property var t: appBackend.theme
     property string page: "general"
@@ -130,27 +132,71 @@ Window {
             border.width: 1
             border.color: root.t.sidebarBorder
 
-            // macOS-style traffic lights.
+            // macOS-style traffic lights: close, minimize, maximize/restore.
             Row {
                 id: traffic
-                x: 18; y: 18
-                spacing: 8
-                Rectangle {
-                    width: 13; height: 13; radius: 6.5
-                    color: root.t.trafficClose
-                    border.width: 1; border.color: root.t.shadow
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: appBackend.closeWindow() }
+                x: 12; y: 12
+                spacing: 2
+
+                Item {
+                    width: 24; height: 24
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 13; height: 13; radius: 6.5
+                        color: root.t.trafficClose
+                        border.width: 1; border.color: root.t.shadow
+                        opacity: closeHit.containsMouse ? 1.0 : 0.9
+                    }
+                    MouseArea {
+                        id: closeHit
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: appBackend.closeWindow()
+                    }
+                    ToolTip.visible: closeHit.containsMouse
+                    ToolTip.delay: 400
+                    ToolTip.text: "Close"
                 }
-                Rectangle {
-                    width: 13; height: 13; radius: 6.5
-                    color: root.t.trafficMin
-                    border.width: 1; border.color: root.t.shadow
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: appBackend.minimizeWindow() }
+                Item {
+                    width: 24; height: 24
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 13; height: 13; radius: 6.5
+                        color: root.t.trafficMin
+                        border.width: 1; border.color: root.t.shadow
+                        opacity: minHit.containsMouse ? 1.0 : 0.9
+                    }
+                    MouseArea {
+                        id: minHit
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: appBackend.minimizeWindow()
+                    }
+                    ToolTip.visible: minHit.containsMouse
+                    ToolTip.delay: 400
+                    ToolTip.text: "Minimize"
                 }
-                Rectangle {
-                    width: 13; height: 13; radius: 6.5
-                    color: root.t.trafficMax
-                    border.width: 1; border.color: root.t.shadow
+                Item {
+                    width: 24; height: 24
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 13; height: 13; radius: 6.5
+                        color: root.t.trafficMax
+                        border.width: 1; border.color: root.t.shadow
+                        opacity: maxHit.containsMouse ? 1.0 : 0.9
+                    }
+                    MouseArea {
+                        id: maxHit
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: appBackend.toggleMaximizeWindow()
+                    }
+                    ToolTip.visible: maxHit.containsMouse
+                    ToolTip.delay: 400
+                    ToolTip.text: root.visibility === Window.Maximized ? "Restore" : "Maximize"
                 }
             }
 
@@ -334,6 +380,14 @@ Window {
                         width: contentArea.width - 8
                         wrapMode: Text.WordWrap
                     }
+                }
+                // Drag the frameless window by its title area; double-click
+                // toggles maximize/restore like a native title bar.
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton
+                    onPressed: root.startSystemMove()
+                    onDoubleClicked: appBackend.toggleMaximizeWindow()
                 }
             }
 

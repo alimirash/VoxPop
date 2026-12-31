@@ -6,6 +6,11 @@ All notable changes to VoxPop are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Settings window close, minimize, and maximize/restore controls now work, and
+  the frameless window can be dragged by its title area.
+
 ## [0.2.0] - 2026-12-31
 
 ### Added
