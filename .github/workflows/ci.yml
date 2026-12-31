@@ -184,7 +184,13 @@ jobs:
         with:
           arch: x64
       - name: Build TinyASR bridge
-        run: pwsh packaging/windows/build-bridge.ps1 -TinyAsrSrc tinyasr-src -Out native/tinyasr_bridge.exe
+        run: |
+          pwsh -NoProfile -File packaging/windows/build-bridge.ps1 -TinyAsrSrc tinyasr-src -Out native/tinyasr_bridge.exe *>&1 | Tee-Object -FilePath bridge-build.log
+          $status = $LASTEXITCODE
+          if ($status -ne 0) {
+            Get-Content bridge-build.log | Select-Object -Last 40 | ForEach-Object { Write-Output "::error::$_" }
+            exit $status
+          }
       - name: Fetch default verified model packs
         env:
           PYTHONPATH: src
