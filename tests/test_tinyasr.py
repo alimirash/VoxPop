@@ -1,3 +1,4 @@
+import os
 import unittest
 
 from voxpop.asr.tinyasr import model_for_language
@@ -111,7 +112,8 @@ class ModelMapTests(unittest.TestCase):
     def test_models(self):
         self.assertTrue(model_for_language("fa").endswith("fa.tzf"))
         self.assertTrue(model_for_language("en").endswith("en-es-it-pt.tzf"))
-        self.assertTrue(model_for_language("fa", "/tmp/models").endswith("/models/fa.tzf"))
+        self.assertEqual(model_for_language("fa", "/tmp/models"),
+                         os.path.join("/tmp/models", "fa.tzf"))
 
 
 if __name__ == "__main__":
