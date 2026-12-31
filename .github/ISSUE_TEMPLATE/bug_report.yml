@@ -1,0 +1,73 @@
+name: Bug report
+description: Report something that is broken or behaves unexpectedly.
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Please remove API keys, tokens and personal
+        dictated text from logs before posting.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run ...
+        2. Press Ctrl+Q ...
+        3. See ...
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Linux (Ubuntu GNOME Wayland)
+        - Linux (other)
+        - Windows 10
+        - Windows 11
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: VoxPop version
+      description: From the Settings → About page or the release tag.
+      placeholder: "0.2.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: backend
+    attributes:
+      label: Backend
+      options:
+        - TinyASR (local, default)
+        - OpenAI-compatible cloud
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: |
+        Linux: `~/.cache/voxpop/voxpop.log` and `~/.cache/voxpop/ime.log`
+        Windows: `%LOCALAPPDATA%\VoxPop\cache\voxpop.log`
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: I removed secrets and personal text from logs and screenshots.
+          required: true

@@ -1,0 +1,6 @@
+{
+  "uuid": "voxpop-position@local",
+  "name": "VoxPop Overlay",
+  "description": "Shows the VoxPop recording status as a non-focusable bottom-center overlay.",
+  "shell-version": ["46", "47", "48", "49", "50", "51"]
+}

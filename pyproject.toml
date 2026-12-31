@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "voxpop"
+dynamic = ["version"]
+description = "Local live voice dictation with TinyASR and optional cloud fallback"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+dependencies = [
+    "numpy",
+    "sounddevice",
+    "PySide6-Essentials>=6.11",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.14",
+]
+
+[project.scripts]
+voxpop = "voxpop.cli:main"
+voxpop-daemon = "voxpop.daemon:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.dynamic]
+version = {attr = "voxpop.__version__"}
+
+[tool.setuptools.package-data]
+"voxpop.ui" = ["qml/*.qml"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E501"]
