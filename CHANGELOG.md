@@ -6,6 +6,41 @@ All notable changes to VoxPop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2027-01-01
+
+### Added
+
+- End-to-end Meeting Mode with its own language/source setup, live transcript
+  and speaker labels, durable autosave, crash recovery, history search,
+  rename, reveal, safe delete, editing/retry actions and desktop completion
+  notifications.
+- Disk-streamed microphone and system/application audio capture on Linux
+  (PulseAudio/PipeWire) and microphone plus all-system-audio loopback on
+  Windows, including rotated WAV files, header repair, disk-space warnings and
+  source-disconnect notices that never stop recording.
+- Immutable `Meeting-Raw.md`, editable `Meeting.md` with YAML frontmatter,
+  bounded-memory derived `Audio.wav` mixing, lightweight local speaker
+  clustering and conservative acoustic echo deduplication.
+- Independent Meeting settings and optional local LLM correction with a
+  preview/approval flow; automatic correction is opt-in and API keys are kept
+  in the environment file.
+- Automated tests covering meeting state/store, capture/controller lifecycle,
+  pipeline, deduplication, mixer and QML backend behavior.
+
+### Changed
+
+- Dictation is blocked only while a meeting microphone is actively capturing;
+  meeting processing and editing do not block dictation.
+- Audio retention deletes recordings only after successful processing and mix
+  creation; source stems are preserved if the derived mix fails.
+
+### Fixed
+
+- Stored meeting-relative paths are normalized to forward slashes so Windows
+  and Linux handle history, deletion previews and recovery consistently.
+- Recovery repairs interrupted WAV headers, removes stale mix temporary files
+  and rebuilds missing playback mixes when a retained session is opened.
+
 ## [0.3.0] - 2027-01-01
 
 ### Added
@@ -76,6 +111,7 @@ All notable changes to VoxPop are documented here. The format follows
 - The env file is set to owner-only permissions (`0600`) when VoxPop updates
   it on Linux.
 
-[Unreleased]: https://github.com/alimirash/VoxPop/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/alimirash/VoxPop/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/alimirash/VoxPop/releases/tag/v0.4.0
 [0.3.0]: https://github.com/alimirash/VoxPop/releases/tag/v0.3.0
 [0.2.0]: https://github.com/alimirash/VoxPop/releases/tag/v0.2.0

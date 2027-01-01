@@ -2,7 +2,7 @@
 ; Pass /DMyAppVersion=<version> to override the fallback version.
 #define MyAppName "VoxPop"
 #ifndef MyAppVersion
-  #define MyAppVersion "0.3.0"
+  #define MyAppVersion "0.4.0"
 #endif
 #define MyAppExeName "VoxPop.exe"
 
