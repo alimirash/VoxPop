@@ -84,7 +84,7 @@ class QmlUiTests(unittest.TestCase):
         return self.overlay_backend, self.overlay_window
 
     @staticmethod
-    def _walk(item):
+    def _walk(item: QQuickItem):
         yield item
         for child in item.childItems():
             yield from QmlUiTests._walk(child)

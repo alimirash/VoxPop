@@ -6,10 +6,33 @@ All notable changes to VoxPop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2027-01-01
+
+### Added
+
+- Slate-and-mint visual identity across Settings, the recording overlay and the
+  GNOME Shell extension, with accessible light and dark palettes.
+- Built-in speech-bubble VoxPop logo in SVG and PNG formats, platform icon
+  packaging, and live refresh when a custom logo is added or replaced.
+- Live recording-overlay position control with immediate updates on Linux and
+  Windows, plus responsive Settings layouts for smaller windows.
+
+### Changed
+
+- Replaced the translucent glass treatment with flat rounded surfaces and a
+  compact dark recording capsule; removed gradients, glows and decorative
+  shadows.
+- Settings now uses native window decoration and adapts its sidebar and card
+  rows to the available window width.
+
 ### Fixed
 
 - Settings window close, minimize, and maximize/restore controls now work, and
   the frameless window can be dragged by its title area.
+- The GNOME overlay now respects panel/dock work areas and updates its offset
+  in place while Settings is open.
+- The Unix-domain-socket overlay test is skipped on platforms without
+  `AF_UNIX`, keeping the CI suite green on Windows.
 
 ## [0.2.0] - 2026-12-31
 
@@ -53,5 +76,6 @@ All notable changes to VoxPop are documented here. The format follows
 - The env file is set to owner-only permissions (`0600`) when VoxPop updates
   it on Linux.
 
-[Unreleased]: https://github.com/alimirash/VoxPop/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/alimirash/VoxPop/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/alimirash/VoxPop/releases/tag/v0.3.0
 [0.2.0]: https://github.com/alimirash/VoxPop/releases/tag/v0.2.0

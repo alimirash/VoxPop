@@ -1,5 +1,6 @@
 import os
 import shutil
+import socket
 import subprocess
 import tempfile
 import unittest
@@ -71,10 +72,10 @@ class GnomePlacementMathTests(unittest.TestCase):
         self.assertIn("placement tests passed", proc.stdout)
 
 
+@unittest.skipUnless(hasattr(socket, "AF_UNIX"), "Unix-domain sockets are not available")
 class OverlayLiveOffsetTests(unittest.TestCase):
     def test_overlay_server_broadcasts_live_offset_to_connected_extension(self):
         import json
-        import socket
         from voxpop.platform.linux.overlay import OverlayServer
 
         with tempfile.TemporaryDirectory(prefix="voxpop-overlay-") as td:
