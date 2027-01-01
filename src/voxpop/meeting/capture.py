@@ -140,10 +140,10 @@ class _Worker:
         self.failed = False
 
     def relative(self) -> str:
-        return str(self.writer.path.relative_to(self.capture.session_path))
+        return self.writer.path.relative_to(self.capture.session_path).as_posix()
 
     def _rotated(self, path: Path) -> None:
-        self.capture._register_audio(path.relative_to(self.capture.session_path),
+        self.capture._register_audio(path.relative_to(self.capture.session_path).as_posix(),
                                      self.capture.elapsed_ms(), self.source.get("kind", "source"))
 
     def start(self) -> None:
@@ -286,7 +286,7 @@ class AudioCapture:
             raise
 
     def _register_audio(self, relative: Path, start_ms: int, source_kind: str) -> None:
-        self._emit("audio_file", path=str(relative), start_ms=int(start_ms), source=source_kind)
+        self._emit("audio_file", path=Path(relative).as_posix(), start_ms=int(start_ms), source=source_kind)
 
     def _emit(self, event: str, **data) -> None:
         if self.on_event is not None:

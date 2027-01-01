@@ -244,7 +244,7 @@ class SessionStore:
         base = Path(path)
         resolved_base = base.resolve()
         files = self.managed_files(base, state)
-        names = [str(p.relative_to(resolved_base)) for p in files]
+        names = [p.relative_to(resolved_base).as_posix() for p in files]
         if not confirmed:
             return names
         for file in files:

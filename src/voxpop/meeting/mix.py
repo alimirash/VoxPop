@@ -102,7 +102,7 @@ def build_mix(session_path: str | os.PathLike, state: dict) -> Path | None:
     audio_dir = base / "Audio"
     if audio_dir.is_dir():
         for file in sorted(audio_dir.glob("*.wav")):
-            relative = str(file.relative_to(base))
+            relative = file.relative_to(base).as_posix()
             if relative in seen:
                 continue
             seen.add(relative)

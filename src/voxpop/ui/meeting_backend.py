@@ -163,7 +163,7 @@ class MeetingBackend(QObject):
         try:
             state = self.controller.store.load(path)
             base = Path(path).resolve()
-            files = [str(p.relative_to(base)) for p in self.controller.store.managed_files(path, state)]
+            files = [p.relative_to(base).as_posix() for p in self.controller.store.managed_files(path, state)]
             return {"ok": True, "title": state.get("title", "Meeting"), "files": files}
         except (StoreError, OSError) as exc:
             return {"ok": False, "error": str(exc), "files": []}

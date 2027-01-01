@@ -318,7 +318,7 @@ class MeetingController(QObject):
                 # A disk-full write may have skipped the final header patch;
                 # repair sizes before the derived mix or a reader opens the file.
                 repair_file(file)
-                relative = str(file.relative_to(self.path))
+                relative = file.relative_to(self.path).as_posix()
                 known = next((item for item in state.get("audio_sources", [])
                               if item.get("path") == relative), None)
                 start_ms = int(known.get("start_ms", 0)) if known else self._infer_start_ms(state, relative)
@@ -808,7 +808,9 @@ class MeetingController(QObject):
         base = self.path.resolve()
         remaining = []
         removed = []
-        candidates = list(self.state.get("audio_files", [])) + ["Audio.wav"]
+        stored = [Path(rel).as_posix() for rel in self.state.get("audio_files", [])]
+        self.state["audio_files"] = stored
+        candidates = stored + ["Audio.wav"]
         for relative in dict.fromkeys(candidates):
             candidate = (self.path / relative).resolve()
             try:
@@ -958,7 +960,7 @@ class MeetingController(QObject):
                 longest = int(state.get("duration_ms", 0))
                 for file in sorted(audio_dir.glob("*.wav")):
                     data_bytes = repair_file(file)
-                    relative = str(file.relative_to(path))
+                    relative = file.relative_to(path).as_posix()
                     if relative not in files:
                         files.append(relative)
                     existing = next((item for item in sources if item.get("path") == relative), None)
