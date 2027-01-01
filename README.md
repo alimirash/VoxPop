@@ -250,6 +250,58 @@ Model packs and the Silero VAD model are stored in the models directory (see
 [Configuration](#configuration)). Removing a language pack deletes only its
 `.tzf` file; the VAD model is kept.
 
+### Meeting Mode
+
+Meeting Mode is a separate workflow from dictation. Open `voxpop meetings` (or
+**Settings → Meetings → Open Meetings**), choose English or Persian, choose an
+application/audio source, and start. It never enters text into another
+application, and closing the meeting window does not stop a recording.
+Dictation and meeting capture cannot run at the same time; processing files
+does not block dictation.
+
+On Linux, Meeting Mode uses PipeWire/PulseAudio monitor capture without muting
+playback. Application entries are live playback streams, not windows; an
+application must be playing audio to appear, and browser audio may include
+more than one tab. On Windows, the microphone and all-system-audio loopback
+are supported through `soundcard`; per-application process loopback is not
+implemented in this release, so Meeting Mode offers all system audio as the
+fallback. Protected/exclusive audio may be unavailable on either platform.
+
+Each meeting is saved under the configured output folder:
+
+```text
+Meeting-2027-01-01-14-30/
+  Audio/01-microphone.wav   original source capture (rotated when large)
+  Audio/02-system.wav       original second source (kept by default)
+  Audio.wav                 derived 48 kHz playback mix of all sources
+  Meeting-Raw.md            immutable recognition text
+  Meeting.md                editable and corrected transcript
+  .voxpop/state.json        recovery and structured transcript state
+  .voxpop/journal.jsonl     append-only lifecycle events
+```
+
+Each capture source is written directly to disk in bounded chunks and rotated
+before it reaches the practical WAV size limit. After Stop, `Audio.wav` is
+streamed from the source files with bounded memory, and the originals remain
+the authoritative recordings. If retention is disabled, all audio is deleted
+only after processing succeeds; if the derived mix cannot be built, source
+recordings are kept rather than deleting the only copy of the meeting.
+
+The LLM correction step uses its own API base URL, model, optional key and
+prompt in Meetings → Settings. Automatic correction after transcription is
+opt-in; manual **Correct transcript** is always available. It produces a
+preview, and `Meeting.md` changes only when the correction is approved. Manual
+edits and speaker assignments are never silently overwritten. A correction or
+transcription failure leaves the session and audio available for retry in
+History.
+
+Capture writes incrementally, transcripts are checkpointed, and unfinished
+sessions appear in History after a restart. Low disk space warns first; a
+critically low disk triggers an emergency finalisation so files are not
+corrupted. Recording stop is otherwise always explicit: silence, reaching the
+warning duration, closing the selected application, or disconnect of one
+source never stops it.
+
 ### Errors, recordings, and logs
 
 Errors appear in the overlay for a few seconds. The last recording is kept at
@@ -367,6 +419,7 @@ accepts the same commands as `VoxPop.exe <command>` (or
 | --- | --- |
 | `voxpop` or `voxpop toggle` | Start or finish dictation |
 | `voxpop settings` | Open the settings window, starting the daemon if needed |
+| `voxpop meetings` | Open the separate Meeting Mode window |
 | `voxpop start` | Start the daemon if it is not already running |
 | `voxpop quit` | Ask the running daemon to quit |
 | `voxpop ping` | Send a health check to the daemon (starts it if absent) |

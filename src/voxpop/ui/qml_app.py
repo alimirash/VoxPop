@@ -9,6 +9,7 @@ from PySide6.QtQml import QQmlApplicationEngine
 
 from .. import platform as plat
 from .backend import OverlayBackend, SettingsBackend
+from .meeting_backend import MeetingBackend
 
 QML_DIR = Path(__file__).resolve().parent / "qml"
 
@@ -16,6 +17,9 @@ _settings_engine: QQmlApplicationEngine | None = None
 _settings_backend: SettingsBackend | None = None
 _overlay_engine: QQmlApplicationEngine | None = None
 _overlay_backend: OverlayBackend | None = None
+_meeting_engine: QQmlApplicationEngine | None = None
+_meeting_backend: MeetingBackend | None = None
+_meeting_controller = None
 
 
 def create_settings_engine(backend: SettingsBackend) -> tuple[QQmlApplicationEngine, object]:
@@ -67,6 +71,39 @@ def open_settings(overlay=None) -> object:
     window.raise_()
     window.requestActivate()
     return window
+
+
+def create_meeting_engine(backend: MeetingBackend) -> tuple[QQmlApplicationEngine, object]:
+    engine = QQmlApplicationEngine()
+    backend.setParent(engine)
+    engine.rootContext().setContextProperty("meetingBackend", backend)
+    engine.load(QUrl.fromLocalFile(str(QML_DIR / "Meeting.qml")))
+    roots = engine.rootObjects()
+    if not roots:
+        raise RuntimeError("Meeting.qml failed to load; see the QML errors above")
+    return engine, roots[0]
+
+
+def open_meetings(controller=None) -> object:
+    """Show the meeting window; a running recording survives closing it."""
+    global _meeting_engine, _meeting_backend, _meeting_controller
+    if _meeting_engine is None:
+        _meeting_controller = controller
+        _meeting_backend = MeetingBackend(controller=controller)
+        _meeting_engine, _ = create_meeting_engine(_meeting_backend)
+        # Recover only on the first UI use so a daemon without Meetings does not
+        # perform filesystem scans during dictation startup.
+        if _meeting_backend.controller.recover():
+            _meeting_backend.historyChanged.emit()
+    window = _meeting_engine.rootObjects()[0]
+    window.show()
+    window.raise_()
+    window.requestActivate()
+    return window
+
+
+def meeting_backend() -> MeetingBackend | None:
+    return _meeting_backend
 
 
 def open_overlay() -> object:

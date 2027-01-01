@@ -25,6 +25,7 @@ Window {
     property var navItems: [
         { id: "general", title: "General", hint: "Shortcut & endpoint", glyph: "⌘" },
         { id: "languages", title: "Language & Models", hint: "Packs and downloads", glyph: "文" },
+        { id: "meetings", title: "Meetings", hint: "Record conversations", glyph: "M" },
         { id: "about", title: "About", hint: "Version and privacy", glyph: "i" }
     ]
     property var visiblePacks: {
@@ -41,11 +42,13 @@ Window {
 
     function pageTitleFor(id) {
         if (id === "languages") return "Language & Models"
+        if (id === "meetings") return "Meetings"
         if (id === "about") return "About VoxPop"
         return "General"
     }
     function pageSubtitleFor(id) {
         if (id === "languages") return "Choose a dictation language and manage verified TinyASR model packs."
+        if (id === "meetings") return "Record and transcribe online meetings in a separate, durable workflow."
         if (id === "about") return "Local-first dictation that keeps your voice on your machine."
         return "Shortcut, cloud endpoint and appearance. Local TinyASR is always the default."
     }
@@ -1106,6 +1109,59 @@ Window {
                             wrapMode: Text.WrapAnywhere
                             lineHeight: 1.25
                             bottomPadding: 8
+                        }
+                    }
+                }
+
+                // ---------- Meetings ----------
+                ScrollView {
+                    id: meetingsPage
+                    objectName: "meetingsPage"
+                    anchors.fill: parent
+                    visible: root.page === "meetings"
+                    clip: true
+                    contentWidth: availableWidth
+                    ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                    ScrollBar.vertical.policy: ScrollBar.AsNeeded
+
+                    ColumnLayout {
+                        width: meetingsPage.availableWidth - 8
+                        spacing: 14
+                        GlassCard {
+                            theme: root.t
+                            Layout.fillWidth: true
+                            implicitHeight: meetingsIntro.implicitHeight + 40
+                            ColumnLayout {
+                                id: meetingsIntro
+                                anchors.fill: parent
+                                anchors.margins: 20
+                                spacing: 10
+                                Text {
+                                    text: "Meeting Mode"
+                                    color: root.t.textPrimary
+                                    font.pixelSize: 20
+                                    font.weight: Font.DemiBold
+                                }
+                                Text {
+                                    text: "Record your microphone together with one application or all system audio. Meetings are saved as folders containing audio and Markdown transcripts. Recording and dictation cannot capture at the same time."
+                                    color: root.t.textSecondary
+                                    font.pixelSize: 13
+                                    wrapMode: Text.WordWrap
+                                    Layout.fillWidth: true
+                                }
+                                Button {
+                                    text: "Open Meetings"
+                                    onClicked: appBackend.openMeetings()
+                                    Accessible.name: "Open Meetings"
+                                }
+                                Text {
+                                    text: "Output folder, audio retention, maximum duration and the independent local-LLM correction settings are inside Meetings → Settings."
+                                    color: root.t.textMuted
+                                    font.pixelSize: 12
+                                    wrapMode: Text.WordWrap
+                                    Layout.fillWidth: true
+                                }
+                            }
                         }
                     }
                 }

@@ -40,6 +40,27 @@ assets under `src/voxpop/ui/assets/`. A custom logo placed at
 mark in the sidebar brand badge and About hero; if the custom image cannot be
 decoded, the built-in mark remains available and the **V** fallback is used.
 
+## Meetings window
+
+**Settings → Meetings** opens a separate Meetings window with Meeting, History
+and Settings pages. The initial Meeting page shows only the meeting language,
+the current audio-source list and Start. Source selection resets for every
+meeting. The recording view keeps status, elapsed time, the live transcript and
+Stop; it does not show timestamps or audio-processing details. Speaker labels,
+segment edits, reassignment and duplicate-speaker merging are available
+without leaving the transcript.
+
+Completion and failures appear in History, including interrupted sessions.
+Deletion first shows the managed files that will be removed; unrelated files
+are left in place. The meeting settings page owns the output folder, audio
+retention, warning duration, and independent local-LLM endpoint/model/key/
+prompt/timeouts. Automatic LLM correction is an opt-in checkbox; without it,
+transcripts finish as Completed and correction can be requested manually.
+Saved-key status is shown without displaying the key, and clearing the key
+does not discard other unsaved settings fields. Dictation settings remain in
+the existing pages and are not overwritten. The Meetings window follows the
+same theme tokens as the settings window.
+
 ## Screenshots
 
 Both windows are shown in both themes. Screenshots are generated headlessly by

@@ -37,18 +37,21 @@ def _multipart(fields: dict, filename: str, wav: bytes):
     return b"".join(parts), f"multipart/form-data; boundary={boundary}"
 
 
-def transcribe(wav: bytes, url: str, timeout: float = 120) -> str:
-    key, language = _env("VOXPOP_API_KEY"), _env("VOXPOP_LANGUAGE")
+def transcribe(wav: bytes, url: str, timeout: float = 120, *,
+               language: str | None = None, model: str | None = None) -> str:
+    key = _env("VOXPOP_API_KEY")
+    language = language or _env("VOXPOP_LANGUAGE")
+    model = model or _env("VOXPOP_MODEL", "")
     if "openrouter.ai" in url:  # OpenRouter: JSON body with base64 audio
         payload = {
-            "model": _env("VOXPOP_MODEL", "openai/whisper-large-v3-turbo"),
+            "model": model or "openai/whisper-large-v3-turbo",
             "input_audio": {"data": base64.b64encode(wav).decode(), "format": "wav"},
         }
         if language:
             payload["language"] = language
         body, ctype = json.dumps(payload).encode(), "application/json"
     else:  # OpenAI-compatible: multipart upload
-        fields = {"model": _env("VOXPOP_MODEL", "whisper-1"), "response_format": "json"}
+        fields = {"model": model or "whisper-1", "response_format": "json"}
         if language:
             fields["language"] = language
         body, ctype = _multipart(fields, "audio.wav", wav)

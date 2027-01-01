@@ -462,6 +462,15 @@ class SettingsBackend(QObject):
             self._set_status(f"Download failed: {message}", "error")
 
     @Slot()
+    def openMeetings(self) -> None:
+        from .qml_app import open_meetings
+
+        try:
+            open_meetings()
+        except Exception as exc:  # noqa: BLE001 - keep dictation settings usable
+            self._set_status(f"Could not open Meetings: {exc}", "error")
+
+    @Slot()
     def closeWindow(self) -> None:
         if self._window is not None:
             self._window.close()

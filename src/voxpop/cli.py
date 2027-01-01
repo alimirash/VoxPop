@@ -1,4 +1,4 @@
-"""Tiny stdlib-only client: voxpop [toggle|settings|quit|start].
+"""Tiny stdlib-only client: voxpop [toggle|settings|meetings|quit|start].
 
 Sends the command to the running daemon, or starts the daemon if needed.
 """

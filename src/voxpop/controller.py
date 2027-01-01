@@ -95,6 +95,13 @@ class Controller(QObject):
                 open_settings(self.overlay)
             except Exception:  # noqa: BLE001 - keep the daemon alive if QML fails
                 log.exception("could not open the settings window")
+        elif cmd == "meetings":
+            from .ui.qml_app import open_meetings
+
+            try:
+                open_meetings()
+            except Exception:  # noqa: BLE001
+                log.exception("could not open the meeting window")
         elif cmd == "quit":
             self.shutdown()
             QApplication.instance().quit()
@@ -118,6 +125,13 @@ class Controller(QObject):
 
     # --- start -----------------------------------------------------------
     def start(self):
+        # A meeting has exclusive ownership of live capture.  It does not hold
+        # the microphone while transcribing or correcting files.
+        from .meeting.controller import meeting_recording_active
+
+        if meeting_recording_active():
+            self._show_error("Meeting recording is active")
+            return
         self._hide_token += 1
         self._stop_meter()
         raw_backend = config.env_value("VOXPOP_BACKEND", "tinyasr")
@@ -606,6 +620,18 @@ class Controller(QObject):
         self._shutdown_done = True
         self._hide_token += 1
         self._stop_meter()
+        # Finalize a meeting recording before the Qt event loop disappears.
+        # Doing this only when the meeting UI was loaded keeps dictation
+        # startup free of meeting imports and filesystem scans.
+        import sys
+
+        qml_app = sys.modules.get("voxpop.ui.qml_app")
+        backend = qml_app.meeting_backend() if qml_app is not None and hasattr(qml_app, "meeting_backend") else None
+        if backend is not None:
+            try:
+                backend.controller.shutdown()
+            except Exception:  # noqa: BLE001
+                log.exception("meeting shutdown failed")
         sess = self.sess
         self.sess = None
         if sess is not None:

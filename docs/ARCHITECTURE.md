@@ -159,6 +159,58 @@ Errors use `{"type":"error","message":"..."}`. The bridge links the TinyASR C
 API (`libtinyasr.a` on Linux, `tinyasr.lib` on Windows) and keeps the loaded
 models and session in process memory.
 
+## Meeting Mode architecture
+
+Meeting Mode is a separate package (`src/voxpop/meeting/`), controller and QML
+window. It does not use the dictation `Session`, `TranscriptState`, IBus or
+text inserter. Only a process-wide capture flag prevents dictation from
+starting while a meeting microphone is live.
+
+```text
+Platform capture worker ──> incremental 48 kHz PCM WAV + manifest
+                                      │
+                 bounded utterance reader (tails files)
+                                      │
+          TinyASR/cloud lane + local speaker clustering
+                                      │
+                    structured state (JSON) + journal
+                       │                         │
+             Meeting-Raw.md          editable Meeting.md
+                                               │
+                            independent LLM proposal (never auto-applied)
+```
+
+- `meeting/capture.py` chooses Pulse/PipeWire command capture on Linux and
+  microphone/system loopback (`sounddevice`/`soundcard`) elsewhere. Spooling
+  to disk happens in the capture worker, not the UI thread. Per-application
+  Windows loopback is not claimed by this adapter and falls back explicitly to
+  system audio.
+- `meeting/wav.py` writes WAV headers periodically and rotates before large
+  file limits. `meeting/store.py` uses atomic state replacement, a journal,
+  and deterministic Markdown rendering. State is authoritative. Recovery
+  repairs WAV headers and removes interrupted mix temporary files.
+- `meeting/mix.py` builds the derived `Audio.wav` after Stop by streaming
+  aligned source chunks with bounded memory; a single 48 kHz source is linked
+  or copied rather than recomputed. Source stems stay authoritative and are
+  only pruned once processing is complete and retention is disabled.
+- `meeting/pipeline.py` reads only newly appended complete frames, segments at
+  energy boundaries, caps an utterance at 30 seconds, transcribes sequentially
+  and discards audio buffers after the segment. A slow recognizer makes the
+  disk-backed lag grow rather than accumulating unbounded RAM or dropping
+  frames. Stable segment ids make retries idempotent.
+- Speaker clustering is local to a session. It uses short spectral features
+  and bounded centroids; it does not enrol or recognise people across
+  meetings. Overlapping segments remain separate and are flagged.
+- Correction (`meeting/llm.py`) returns text keyed by segment id. Automatic
+  correction is disabled by default; manual correction is always available.
+  Revision checks protect concurrent manual edits; a proposal cannot change raw
+  text, speakers, times or order, and no file is changed until approval.
+- Each stage has its own state and error. A failed recognizer or LLM never
+  closes capture or deletes audio. Recovery marks interrupted recording
+  inactive and leaves the source and transcript available for inspection.
+  Dictation is only blocked while a meeting microphone is actively capturing;
+  transcript processing and editing do not block it.
+
 ## Settings and model manager
 
 `Settings.qml` binds to `SettingsBackend`; `Overlay.qml` binds to

@@ -12,6 +12,8 @@ license = {text = "MIT"}
 dependencies = [
     "numpy",
     "sounddevice",
+    # WASAPI loopback for Meeting Mode system-audio capture on Windows.
+    "soundcard; sys_platform == 'win32'",
     "PySide6-Essentials>=6.11",
 ]
 
